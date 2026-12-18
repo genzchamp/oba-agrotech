@@ -2,3 +2,5 @@
 .quote-summary{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);line-height:1.8}.quote-editor{margin-top:8px;min-width:190px}.quote-editor summary{cursor:pointer;color:var(--green);font-weight:800;font-size:11px}.quote-editor form{padding:10px;margin-top:7px;background:#f7f9f5;border:1px solid var(--line);border-radius:9px;min-width:210px}.quote-editor label{font-size:10px;margin-bottom:9px}.quote-editor input{font-size:12px;padding:8px;margin-top:4px}.quote-editor button{width:100%;border:0;border-radius:8px;background:var(--forest);color:#fff;padding:9px;font-size:11px;font-weight:800;cursor:pointer}.quote-editor small{display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.5}
 
 .quote-summary button{margin-top:5px;border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:7px;padding:6px 8px;font-size:10px;font-weight:800;cursor:pointer}
+
+.verify-payment,.reject-payment{display:inline-block;margin:5px 4px 0 0;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--forest);padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer}.reject-payment{color:#9a3d32;border-color:#edd8d3}
