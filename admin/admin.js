@@ -54,12 +54,42 @@
     document.querySelectorAll("[data-unpublish]").forEach(b=>b.onclick=()=>updateProduct(b.dataset.unpublish,{listing_status:"draft"}));
   }
   async function updateProduct(id,fields){try{await api("",{action:"product.update",id,...fields});toast("Product updated.");await Promise.all([loadProducts(),refreshOverview()]);}catch(e){toast(e.message);}}
+  function quoteSummary(b) {
+    return (b.quotations||[]).map(q=>'<div class="quote-summary"><b>'+safe(q.quote_reference)+'</b> · '+statusPill(q.status)+'<br><small>OBA total: '+safe(q.total_amount+' '+q.currency)+'</small></div>').join("");
+  }
+  function quoteEditor(b) {
+    const active=(b.quotations||[]).some(q=>["issued","accepted"].includes(q.status));
+    if(active || !["request_received","checking_availability","quoted"].includes(b.status) || !(b.booking_items||[]).length) return "";
+    return '<details class="quote-editor"><summary>Prepare OBA quotation</summary><form data-quote-booking="'+safe(b.id)+'">'+
+      (b.booking_items||[]).map(i=>'<label>'+safe(i.products?.title||"Requested product")+' · '+safe(i.quantity)+' '+safe(i.unit)+'<input type="number" min="0" step="0.01" required name="price_'+safe(i.id)+'" placeholder="OBA selling price per '+safe(i.unit)+'"></label>').join("")+
+      '<label>Delivery fee (NGN)<input type="number" min="0" step="0.01" required name="delivery_fee" value="0"></label>'+
+      '<label>Quote valid until (optional)<input type="datetime-local" name="valid_until"></label>'+
+      '<button type="submit">Issue quotation</button><small>Enter OBA customer prices only. Supplier costs and internal margins stay private.</small></form></details>';
+  }
   async function loadBookings() {
     bookingsCache=await api("bookings");
     const host=document.getElementById("bookingsList");
     if(!bookingsCache.length){host.innerHTML='<p class="muted" style="padding:18px">No booking requests have arrived yet.</p>';return;}
-    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+["checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected"].map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button>').join("")+'</td></tr>').join("")+'</tbody></table>';
+    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+["checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected"].map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
     host.querySelectorAll("[data-booking]").forEach(s=>s.onchange=async()=>{if(!s.value)return;try{await api("",{action:"booking.status",id:s.dataset.booking,status:s.value});toast("Booking status updated.");await loadBookings();}catch(e){toast(e.message);}});
+    host.querySelectorAll("[data-quote-booking]").forEach(form=>form.onsubmit=async e=>{
+      e.preventDefault();
+      const booking=bookingsCache.find(x=>x.id===form.dataset.quoteBooking);
+      if(!booking)return;
+      const data=new FormData(form);
+      const items=(booking.booking_items||[]).map(item=>({booking_item_id:item.id,unit_price:Number(data.get("price_"+item.id))}));
+      const deliveryFee=Number(data.get("delivery_fee"));
+      const validLocal=data.get("valid_until");
+      if(items.some(item=>!Number.isFinite(item.unit_price)||item.unit_price<0)||!Number.isFinite(deliveryFee)||deliveryFee<0){toast("Please enter valid OBA selling prices and delivery fee.");return;}
+      const total=items.reduce((sum,item)=>sum+item.unit_price*Number((booking.booking_items||[]).find(i=>i.id===item.booking_item_id)?.quantity||0),0)+deliveryFee;
+      if(total<=0){toast("The quotation total must be greater than zero.");return;}
+      if(!confirm("Have you privately confirmed supplier availability and the final OBA selling prices?\n\nThis will issue a customer quotation for NGN "+total.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+". Supplier costs remain private."))return;
+      try{
+        await api("",{action:"quotation.create",booking_id:booking.id,items,delivery_fee:deliveryFee,valid_until:validLocal?new Date(validLocal).toISOString():null});
+        toast("OBA quotation issued. Follow up with the customer to share it.");
+        await Promise.all([loadBookings(),refreshOverview()]);
+      }catch(err){toast(err.message);}
+    });
     host.querySelectorAll("[data-payment]").forEach(b=>b.onclick=async()=>{const booking=bookingsCache.find(x=>x.payments?.some(p=>p.id===b.dataset.payment));const payment=booking?.payments?.find(p=>p.id===b.dataset.payment);const quote=booking?.quotations?.find(q=>q.id===payment?.quotation_id);const expected=quote?(quote.total_amount+" "+quote.currency):"no linked quotation";const reference=payment?.payment_reference||"not supplied";if(!confirm("Before verifying, check the actual credit in OBA's bank/provider account.\n\nPayment record: "+(payment?.amount||"—")+" "+(payment?.currency||"")+"\nQuotation total: "+expected+"\nPayment reference: "+reference+"\n\nConfirm that the amount and reference match the actual received credit. A screenshot alone is not proof."))return;try{await api("",{action:"payment.verify",id:b.dataset.payment,verified:true,internal_note:"Verified by administrator against account credit."});toast("Payment verified and booking confirmed.");await Promise.all([loadBookings(),refreshOverview()]);}catch(e){toast(e.message);}});
   }
   async function showApp(user) {
