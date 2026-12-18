@@ -1,0 +1,30 @@
+name: Validate OBA AgroTech draft
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - foundation/poultry-commerce-blueprint
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check admin JavaScript syntax
+        run: node --check admin/admin.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check admin Edge Function
+        run: deno check --no-lock supabase/functions/admin-api/index.ts
