@@ -186,8 +186,10 @@ Deno.serve(async (req: Request) => {
         if (body.action === "quotation.create") {
           const bookingId = body.booking_id;
           const deliveryFee = Number(body.delivery_fee ?? 0);
+          const validUntil = body.valid_until ? new Date(body.valid_until) : null;
           if (typeof bookingId !== "string" || !bookingId) return respond({ error: "A booking is required." }, 400, originHeader);
           if (!Number.isFinite(deliveryFee) || deliveryFee < 0) return respond({ error: "Delivery fee must be a valid non-negative amount." }, 400, originHeader);
+          if (body.valid_until && (!validUntil || Number.isNaN(validUntil.getTime()) || validUntil.getTime() <= Date.now())) return respond({ error: "Quotation validity must be a future date and time." }, 400, originHeader);
           if (!Array.isArray(body.items) || body.items.length === 0) return respond({ error: "At least one booking item is required." }, 400, originHeader);
           if (new Set(body.items.map((item: any) => item.booking_item_id)).size !== body.items.length) return respond({ error: "Each booking item must appear only once in the quotation." }, 400, originHeader);
           const { data: booking, error: bookingError } = await db.schema("public").from("bookings").select("id, status, currency").eq("id", bookingId).single();
@@ -228,7 +230,7 @@ Deno.serve(async (req: Request) => {
             subtotal,
             delivery_fee: deliveryFee,
             total_amount: totalAmount,
-            valid_until: body.valid_until || null,
+            valid_until: validUntil ? validUntil.toISOString() : null,
           }).select().single();
           if (quoteError) throw quoteError;
           const { error: quoteItemsError } = await db.schema("public").from("quotation_items").insert(quoteItems.map(item => ({ quotation_id: quote.id, ...item })));
@@ -255,7 +257,7 @@ Deno.serve(async (req: Request) => {
             checking_availability: ["quoted", "cancelled", "rejected"],
             quoted: ["awaiting_payment", "cancelled", "rejected"],
             awaiting_payment: ["payment_under_review", "cancelled"],
-            payment_under_review: ["confirmed", "cancelled"],
+            payment_under_review: ["confirmed", "awaiting_payment", "cancelled"],
             confirmed: ["fulfilling", "cancelled"],
             fulfilling: ["completed"],
           };
@@ -265,9 +267,10 @@ Deno.serve(async (req: Request) => {
             return respond({ error: "That booking status change is not allowed from its current stage." }, 409, originHeader);
           }
           if (body.status === "awaiting_payment") {
-            const { count, error: quoteCheckError } = await db.schema("public").from("quotations").select("id", { count: "exact", head: true }).eq("booking_id", body.id).in("status", ["issued", "accepted"]);
+            const { data: activeQuotes, error: quoteCheckError } = await db.schema("public").from("quotations").select("id, valid_until").eq("booking_id", body.id).in("status", ["issued", "accepted"]);
             if (quoteCheckError) throw quoteCheckError;
-            if (!count) return respond({ error: "Issue an OBA quotation before requesting payment." }, 409, originHeader);
+            const hasValidQuote = (activeQuotes || []).some((quote: any) => !quote.valid_until || new Date(quote.valid_until).getTime() > Date.now());
+            if (!hasValidQuote) return respond({ error: "Issue a current OBA quotation before requesting payment." }, 409, originHeader);
           }
           if (body.status === "payment_under_review") {
             const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("booking_id", body.id).eq("status", "pending_verification");
@@ -295,9 +298,9 @@ Deno.serve(async (req: Request) => {
           }
           if (body.verified) {
             if (!payment.quotation_id) return respond({ error: "This payment is not linked to an OBA quotation and cannot confirm the booking." }, 409, originHeader);
-            const { data: quote, error: quoteLookupError } = await db.schema("public").from("quotations").select("id, total_amount, currency, status").eq("id", payment.quotation_id).eq("booking_id", payment.booking_id).single();
+            const { data: quote, error: quoteLookupError } = await db.schema("public").from("quotations").select("id, total_amount, currency, status, valid_until").eq("id", payment.quotation_id).eq("booking_id", payment.booking_id).single();
             if (quoteLookupError) throw quoteLookupError;
-            if (!["issued", "accepted"].includes(quote.status) || Number(payment.amount) !== Number(quote.total_amount) || payment.currency.trim() !== quote.currency.trim()) {
+            if (!["issued", "accepted"].includes(quote.status) || (quote.valid_until && new Date(quote.valid_until).getTime() <= Date.now()) || Number(payment.amount) !== Number(quote.total_amount) || payment.currency.trim() !== quote.currency.trim()) {
               return respond({ error: "The payment amount or currency does not exactly match the active OBA quotation. Review it manually before verification." }, 409, originHeader);
             }
           }
@@ -309,6 +312,15 @@ Deno.serve(async (req: Request) => {
           }).eq("id", body.id).eq("status", "pending_verification").select("id").maybeSingle();
           if (error) throw error;
           if (!updatedPayment) return respond({ error: "This payment was updated by another request. Refresh and review it again." }, 409, originHeader);
+          if (!body.verified && booking.status === "payment_under_review") {
+            const { data: resetBooking, error: resetError } = await db.schema("public").from("bookings").update({ status: "awaiting_payment", updated_at: new Date().toISOString() }).eq("id", payment.booking_id).eq("status", "payment_under_review").select("id").maybeSingle();
+            if (resetError || !resetBooking) {
+              const { error: rollbackError } = await db.schema("private").from("payment_records").update({ status: "pending_verification", verified_by: null, verified_at: null, internal_note: null }).eq("id", body.id).eq("status", "rejected");
+              if (rollbackError) throw rollbackError;
+              if (resetError) throw resetError;
+              return respond({ error: "The booking changed during rejection. The payment was returned to pending review; refresh and try again." }, 409, originHeader);
+            }
+          }
           if (body.verified) {
             const { data: updatedBooking, error: bookingError } = await db.schema("public").from("bookings").update({ status: "confirmed", updated_at: new Date().toISOString() }).eq("id", payment.booking_id).in("status", ["awaiting_payment", "payment_under_review"]).select("id").maybeSingle();
             if (bookingError || !updatedBooking) {
