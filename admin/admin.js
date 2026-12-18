@@ -11,12 +11,17 @@
   let bookingsCache = [];
 
   async function api(action, body) {
-    const { data, error } = body
-      ? await db.functions.invoke("admin-api", { body })
-      : await db.functions.invoke("admin-api", { method:"GET", queryParams:{ action } });
-    if (error) throw new Error(error.message || "Admin request failed.");
-    if (data?.error) throw new Error(data.error);
-    return data;
+    const { data: sessionData } = await db.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Your session has expired. Please sign in again.");
+    const response = await fetch(cfg.url + "/functions/v1/admin-api" + (body ? "" : "?action=" + encodeURIComponent(action)), {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type":"application/json", "apikey":cfg.publishableKey, "Authorization":"Bearer " + token },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const result = await response.json().catch(()=>({error:"The admin service returned an unreadable response."}));
+    if (!response.ok || result?.error) throw new Error(result.error || "Admin request failed.");
+    return result;
   }
   function safe(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function statusPill(s) { const c=["verified","published","confirmed","completed","paid"].includes(s)?"":(["pending","request_received","draft","payment_under_review","awaiting_payment"].includes(s)?"warn":"off"); return '<span class="pill '+c+'">'+safe((s||"—").replaceAll("_"," "))+"</span>"; }
