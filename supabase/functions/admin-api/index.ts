@@ -251,6 +251,19 @@ Deno.serve(async (req: Request) => {
           }
           return respond({ ok: true, quotation: issuedQuote, message: "OBA quotation issued. Confirm the customer has received the quote and payment instructions before changing the booking to awaiting payment." }, 201, originHeader);
         }
+        if (body.action === "quotation.withdraw") {
+          const { data: quote, error: quoteLookupError } = await db.schema("public").from("quotations").select("id, booking_id, status").eq("id", body.id).single();
+          if (quoteLookupError) throw quoteLookupError;
+          if (!["issued", "draft"].includes(quote.status)) return respond({ error: "Only an issued or draft quotation can be withdrawn." }, 409, originHeader);
+          const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("quotation_id", quote.id).in("status", ["pending_verification", "verified"]);
+          if (paymentCheckError) throw paymentCheckError;
+          if (count) return respond({ error: "This quotation has a payment under review or already verified. Resolve the payment before withdrawing it." }, 409, originHeader);
+          const { data: withdrawn, error: withdrawError } = await db.schema("public").from("quotations").update({ status: "withdrawn" }).eq("id", quote.id).in("status", ["issued", "draft"]).select("id").maybeSingle();
+          if (withdrawError) throw withdrawError;
+          if (!withdrawn) return respond({ error: "The quotation changed before it could be withdrawn. Refresh and try again." }, 409, originHeader);
+          await db.schema("public").from("bookings").update({ status: "quoted", updated_at: new Date().toISOString() }).eq("id", quote.booking_id).eq("status", "awaiting_payment");
+          return respond({ ok: true }, 200, originHeader);
+        }
         if (body.action === "booking.status") {
           const transitions: Record<string, string[]> = {
             request_received: ["checking_availability", "cancelled", "rejected"],
