@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
           const customerIds = [...new Set((data || []).map((b: any) => b.customer_id).filter(Boolean))];
           const [quotes, payments, profiles] = await Promise.all([
             ids.length ? db.schema("public").from("quotations").select("*").in("booking_id", ids).order("created_at", { ascending: false }) : { data: [], error: null },
-            ids.length ? db.schema("private").from("payment_records").select("id, booking_id, amount, currency, payment_method, payment_reference, status, created_at").in("booking_id", ids).order("created_at", { ascending: false }) : { data: [], error: null },
+            ids.length ? db.schema("private").from("payment_records").select("id, booking_id, quotation_id, amount, currency, payment_method, payment_reference, status, created_at").in("booking_id", ids).order("created_at", { ascending: false }) : { data: [], error: null },
             customerIds.length ? db.schema("public").from("profiles").select("id, display_name, phone").in("id", customerIds) : { data: [], error: null },
           ]);
           if (quotes.error) throw quotes.error;
@@ -176,6 +176,11 @@ Deno.serve(async (req: Request) => {
           const allowed = ["request_received","checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected","refunded"];
           if (!allowed.includes(body.status)) return respond({ error: "Invalid booking status." }, 400, originHeader);
           if (body.status === "confirmed") {
+            const { data: booking, error: bookingLookupError } = await db.schema("public").from("bookings").select("status").eq("id", body.id).single();
+            if (bookingLookupError) throw bookingLookupError;
+            if (!["awaiting_payment", "payment_under_review"].includes(booking.status)) {
+              return respond({ error: "Only a booking awaiting payment review can be confirmed." }, 409, originHeader);
+            }
             const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("booking_id", body.id).eq("status", "verified");
             if (paymentCheckError) throw paymentCheckError;
             if (!count) return respond({ error: "A booking can only be confirmed after OBA has verified its payment." }, 400, originHeader);
@@ -189,16 +194,27 @@ Deno.serve(async (req: Request) => {
           const { data: payment, error: lookupError } = await db.schema("private").from("payment_records").select("id, booking_id, status").eq("id", body.id).single();
           if (lookupError) throw lookupError;
           if (payment.status !== "pending_verification") return respond({ error: "This payment is no longer awaiting verification." }, 409, originHeader);
-          const { error } = await db.schema("private").from("payment_records").update({
+          const { data: booking, error: bookingLookupError } = await db.schema("public").from("bookings").select("status").eq("id", payment.booking_id).single();
+          if (bookingLookupError) throw bookingLookupError;
+          if (body.verified && !["awaiting_payment", "payment_under_review"].includes(booking.status)) {
+            return respond({ error: "This booking is not awaiting payment. Its current status must be reviewed before payment can confirm it." }, 409, originHeader);
+          }
+          const { data: updatedPayment, error } = await db.schema("private").from("payment_records").update({
             status: body.verified ? "verified" : "rejected",
             verified_by: ctx.userClaims?.id,
             verified_at: new Date().toISOString(),
             internal_note: body.internal_note || null,
-          }).eq("id", body.id);
+          }).eq("id", body.id).eq("status", "pending_verification").select("id").maybeSingle();
           if (error) throw error;
+          if (!updatedPayment) return respond({ error: "This payment was updated by another request. Refresh and review it again." }, 409, originHeader);
           if (body.verified) {
-            const { error: bookingError } = await db.schema("public").from("bookings").update({ status: "confirmed", updated_at: new Date().toISOString() }).eq("id", payment.booking_id);
+            const { data: updatedBooking, error: bookingError } = await db.schema("public").from("bookings").update({ status: "confirmed", updated_at: new Date().toISOString() }).eq("id", payment.booking_id).in("status", ["awaiting_payment", "payment_under_review"]).select("id").maybeSingle();
             if (bookingError) throw bookingError;
+            if (!updatedBooking) {
+              const { error: rollbackError } = await db.schema("private").from("payment_records").update({ status: "pending_verification", verified_by: null, verified_at: null, internal_note: null }).eq("id", body.id).eq("status", "verified");
+              if (rollbackError) throw rollbackError;
+              return respond({ error: "The booking status changed during verification. The payment was returned to pending review; refresh before trying again." }, 409, originHeader);
+            }
           }
           return respond({ ok: true }, 200, originHeader);
         }
