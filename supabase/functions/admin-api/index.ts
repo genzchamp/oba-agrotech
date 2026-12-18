@@ -81,11 +81,19 @@ Deno.serve(async (req: Request) => {
           if (quotes.error) throw quotes.error;
           if (payments.error) throw payments.error;
           if (profiles.error) throw profiles.error;
+          const quoteIds = (quotes.data || []).map((q: any) => q.id);
+          const { data: quoteItems, error: quoteItemsError } = quoteIds.length
+            ? await db.schema("public").from("quotation_items").select("*").in("quotation_id", quoteIds)
+            : { data: [], error: null };
+          if (quoteItemsError) throw quoteItemsError;
           const profilesById = new Map((profiles.data || []).map((p: any) => [p.id, p]));
           return respond((data || []).map((b: any) => ({
             ...b,
             customer: profilesById.get(b.customer_id) || null,
-            quotations: (quotes.data || []).filter((q: any) => q.booking_id === b.id),
+            quotations: (quotes.data || []).filter((q: any) => q.booking_id === b.id).map((q: any) => ({
+              ...q,
+              items: (quoteItems || []).filter((item: any) => item.quotation_id === q.id),
+            })),
             payments: (payments.data || []).filter((p: any) => p.booking_id === b.id),
           })), 200, originHeader);
         }
@@ -178,6 +186,7 @@ Deno.serve(async (req: Request) => {
           if (typeof bookingId !== "string" || !bookingId) return respond({ error: "A booking is required." }, 400, originHeader);
           if (!Number.isFinite(deliveryFee) || deliveryFee < 0) return respond({ error: "Delivery fee must be a valid non-negative amount." }, 400, originHeader);
           if (!Array.isArray(body.items) || body.items.length === 0) return respond({ error: "At least one booking item is required." }, 400, originHeader);
+          if (new Set(body.items.map((item: any) => item.booking_item_id)).size !== body.items.length) return respond({ error: "Each booking item must appear only once in the quotation." }, 400, originHeader);
           const { data: booking, error: bookingError } = await db.schema("public").from("bookings").select("id, status, currency").eq("id", bookingId).single();
           if (bookingError) throw bookingError;
           if (!["request_received", "checking_availability", "quoted"].includes(booking.status)) {
