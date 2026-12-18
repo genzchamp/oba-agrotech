@@ -261,7 +261,8 @@ Deno.serve(async (req: Request) => {
           const { data: withdrawn, error: withdrawError } = await db.schema("public").from("quotations").update({ status: "withdrawn" }).eq("id", quote.id).in("status", ["issued", "draft"]).select("id").maybeSingle();
           if (withdrawError) throw withdrawError;
           if (!withdrawn) return respond({ error: "The quotation changed before it could be withdrawn. Refresh and try again." }, 409, originHeader);
-          await db.schema("public").from("bookings").update({ status: "quoted", updated_at: new Date().toISOString() }).eq("id", quote.booking_id).eq("status", "awaiting_payment");
+          const { error: bookingUpdateError } = await db.schema("public").from("bookings").update({ status: "quoted", updated_at: new Date().toISOString() }).eq("id", quote.booking_id).eq("status", "awaiting_payment");
+          if (bookingUpdateError) throw bookingUpdateError;
           return respond({ ok: true }, 200, originHeader);
         }
         if (body.action === "booking.status") {
