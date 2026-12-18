@@ -72,14 +72,19 @@ Deno.serve(async (req: Request) => {
           const { data, error } = await db.schema("public").from("bookings").select("*, booking_items(*, products(title, unit))").order("created_at", { ascending: false }).limit(100);
           if (error) throw error;
           const ids = (data || []).map((b: any) => b.id);
-          const [quotes, payments] = await Promise.all([
+          const customerIds = [...new Set((data || []).map((b: any) => b.customer_id).filter(Boolean))];
+          const [quotes, payments, profiles] = await Promise.all([
             ids.length ? db.schema("public").from("quotations").select("*").in("booking_id", ids).order("created_at", { ascending: false }) : { data: [], error: null },
             ids.length ? db.schema("private").from("payment_records").select("id, booking_id, amount, currency, payment_method, payment_reference, status, created_at").in("booking_id", ids).order("created_at", { ascending: false }) : { data: [], error: null },
+            customerIds.length ? db.schema("public").from("profiles").select("id, display_name, phone").in("id", customerIds) : { data: [], error: null },
           ]);
           if (quotes.error) throw quotes.error;
           if (payments.error) throw payments.error;
+          if (profiles.error) throw profiles.error;
+          const profilesById = new Map((profiles.data || []).map((p: any) => [p.id, p]));
           return respond((data || []).map((b: any) => ({
             ...b,
+            customer: profilesById.get(b.customer_id) || null,
             quotations: (quotes.data || []).filter((q: any) => q.booking_id === b.id),
             payments: (payments.data || []).filter((p: any) => p.booking_id === b.id),
           })), 200, originHeader);
@@ -119,7 +124,14 @@ Deno.serve(async (req: Request) => {
           const allowed = ["business_name", "display_name", "region", "public_description", "verification_status", "listing_visible"];
           const patch: Record<string, unknown> = {};
           for (const key of allowed) if (key in publicFields) patch[key] = publicFields[key];
-          if ("verification_status" in patch && patch.verification_status !== "verified") patch.listing_visible = false;
+          const { data: existingSupplier, error: supplierLookupError } = await db.schema("public").from("suppliers_public").select("verification_status, listing_visible").eq("id", id).single();
+          if (supplierLookupError) throw supplierLookupError;
+          const nextVerification = patch.verification_status ?? existingSupplier.verification_status;
+          const nextVisibility = patch.listing_visible ?? existingSupplier.listing_visible;
+          if (nextVerification !== "verified" && nextVisibility === true) {
+            return respond({ error: "A supplier must be verified before its listing can be made public." }, 400, originHeader);
+          }
+          if (nextVerification !== "verified") patch.listing_visible = false;
           const { error } = await db.schema("public").from("suppliers_public").update(patch).eq("id", id);
           if (error) throw error;
           if (p) {
@@ -148,6 +160,14 @@ Deno.serve(async (req: Request) => {
           const allowed = ["title", "description", "product_type", "unit", "minimum_order_quantity", "listing_status", "featured", "category_id", "slug"];
           const patch: Record<string, unknown> = {};
           for (const key of allowed) if (key in fields) patch[key] = fields[key];
+          if (patch.listing_status === "published") {
+            const { data: product, error: productLookupError } = await db.schema("public").from("products").select("id, suppliers_public(verification_status, listing_visible)").eq("id", id).single();
+            if (productLookupError) throw productLookupError;
+            const supplier = product?.suppliers_public as { verification_status?: string; listing_visible?: boolean } | null;
+            if (!supplier || supplier.verification_status !== "verified" || supplier.listing_visible !== true) {
+              return respond({ error: "This product cannot be published until its supplier is verified and publicly listed." }, 400, originHeader);
+            }
+          }
           const { error } = await db.schema("public").from("products").update(patch).eq("id", id);
           if (error) throw error;
           return respond({ ok: true }, 200, originHeader);
@@ -155,13 +175,20 @@ Deno.serve(async (req: Request) => {
         if (body.action === "booking.status") {
           const allowed = ["request_received","checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected","refunded"];
           if (!allowed.includes(body.status)) return respond({ error: "Invalid booking status." }, 400, originHeader);
+          if (body.status === "confirmed") {
+            const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("booking_id", body.id).eq("status", "verified");
+            if (paymentCheckError) throw paymentCheckError;
+            if (!count) return respond({ error: "A booking can only be confirmed after OBA has verified its payment." }, 400, originHeader);
+          }
           const { error } = await db.schema("public").from("bookings").update({ status: body.status, updated_at: new Date().toISOString() }).eq("id", body.id);
           if (error) throw error;
           return respond({ ok: true }, 200, originHeader);
         }
         if (body.action === "payment.verify") {
-          const { data: payment, error: lookupError } = await db.schema("private").from("payment_records").select("id, booking_id").eq("id", body.id).single();
+          if (typeof body.verified !== "boolean") return respond({ error: "Payment verification decision must be true or false." }, 400, originHeader);
+          const { data: payment, error: lookupError } = await db.schema("private").from("payment_records").select("id, booking_id, status").eq("id", body.id).single();
           if (lookupError) throw lookupError;
+          if (payment.status !== "pending_verification") return respond({ error: "This payment is no longer awaiting verification." }, 409, originHeader);
           const { error } = await db.schema("private").from("payment_records").update({
             status: body.verified ? "verified" : "rejected",
             verified_by: ctx.userClaims?.id,
