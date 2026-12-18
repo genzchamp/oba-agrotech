@@ -67,6 +67,26 @@
     loginView.hidden=true;appView.hidden=false;
     try{await Promise.all([refreshOverview(),loadBookings(),loadSuppliers(),loadProducts()]);}catch(e){toast(e.message);}
   }
+  document.getElementById("forgotPassword").onclick=async()=>{
+    const email=document.getElementById("email").value.trim();
+    if(!email){message.textContent="Enter your administrator email first.";return;}
+    message.textContent="Sending a secure password setup link…";
+    const redirectTo=new URL("./index.html",window.location.href).href;
+    const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+    message.textContent=error?error.message:"If the account is eligible, a password setup link has been sent. Check your inbox.";
+  };
+  document.getElementById("passwordResetForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const status=document.getElementById("passwordResetMessage");
+    const password=document.getElementById("newPassword").value;
+    if(password.length<10){status.textContent="Use at least 10 characters.";return;}
+    status.textContent="Saving password…";
+    const {error}=await db.auth.updateUser({password});
+    if(error){status.textContent=error.message;return;}
+    status.textContent="Password saved. You can now sign in securely.";
+    document.getElementById("passwordResetForm").hidden=true;
+    document.getElementById("loginForm").hidden=false;
+  });
   document.getElementById("loginForm").addEventListener("submit",async e=>{e.preventDefault();message.textContent="Signing in…";const {data,error}=await db.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});if(error){message.textContent=error.message;return;}await showApp(data.user);});
   document.getElementById("signOut").onclick=async()=>{await db.auth.signOut();appView.hidden=true;loginView.hidden=false;};
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -78,5 +98,14 @@
   document.getElementById("supplierForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("",{action:"supplier.create",...f});e.currentTarget.reset();e.currentTarget.hidden=true;toast("Supplier saved privately. Not public until verified.");await Promise.all([loadSuppliers(),refreshOverview()]);}catch(err){document.getElementById("supplierMessage").textContent=err.message;}};
   document.getElementById("productForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));f.minimum_order_quantity=Number(f.minimum_order_quantity);try{await api("",{action:"product.create",...f});e.currentTarget.reset();e.currentTarget.hidden=true;toast("Product draft saved.");await Promise.all([loadProducts(),refreshOverview()]);}catch(err){document.getElementById("productMessage").textContent=err.message;}};
   db.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user);});
-  db.auth.onAuthStateChange((_event,session)=>{if(!session){appView.hidden=true;loginView.hidden=false;}});
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY" && session){
+      loginView.hidden=false;appView.hidden=true;
+      document.getElementById("loginForm").hidden=true;
+      document.getElementById("forgotPassword").hidden=true;
+      document.getElementById("passwordResetForm").hidden=false;
+      message.textContent="Choose a new password for your administrator account.";
+    }
+    if(!session){appView.hidden=true;loginView.hidden=false;}
+  });
 })();
