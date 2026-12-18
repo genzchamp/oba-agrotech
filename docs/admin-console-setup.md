@@ -29,9 +29,10 @@ Do not use `user_metadata` for admin roles. Users can edit their own user metada
 - Add suppliers; their public listing remains hidden and pending verification.
 - Verify suppliers and publish/hide their public business listing.
 - Add product drafts and publish/unpublish products.
-- Prepare an OBA selling-price quotation from every item in a booking, add delivery cost and validity, then issue it to the customer. The dashboard can copy a customer-ready quotation message for manual sharing.
+- Prepare an OBA selling-price quotation from every item in a booking, add delivery cost and validity, then issue it to the customer. The dashboard can copy a customer-ready quotation message for manual sharing. Expired quotations cannot be used to request payment or verify a payment.
 - Move bookings only through permitted stages: availability check, quotation, payment review, confirmation, fulfilment and completion. Cancel/reject actions are limited to appropriate stages.
-- Verify payment only when the linked quotation is active and the received amount and currency exactly match it, after independently confirming actual credit in OBA's bank/provider account. A screenshot is not proof of settlement.
+- Verify payment only when the linked quotation is active, not expired, and the received amount and currency exactly match it, after independently confirming actual credit in OBA's bank/provider account. A screenshot is not proof of settlement.
+- Reject an invalid payment submission after checking the account; a booking under payment review returns to awaiting payment so the customer can retry.
 - Private supplier fields are allowlisted by the backend; browser input cannot change supplier IDs or write arbitrary private columns.
 
 ## Important launch gaps
