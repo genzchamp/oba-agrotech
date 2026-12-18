@@ -143,7 +143,10 @@ Deno.serve(async (req: Request) => {
           const { error } = await db.schema("public").from("suppliers_public").update(patch).eq("id", id);
           if (error) throw error;
           if (p) {
-            const { error: pe } = await db.schema("private").from("supplier_private").upsert({ supplier_id: id, ...p }, { onConflict: "supplier_id" });
+            const privateAllowed = ["contact_person", "phone", "whatsapp", "email", "physical_address", "internal_notes"];
+            const privatePatch: Record<string, unknown> = { supplier_id: id };
+            for (const key of privateAllowed) if (key in p) privatePatch[key] = p[key];
+            const { error: pe } = await db.schema("private").from("supplier_private").upsert(privatePatch, { onConflict: "supplier_id" });
             if (pe) throw pe;
           }
           return respond({ ok: true }, 200, originHeader);
@@ -247,31 +250,56 @@ Deno.serve(async (req: Request) => {
           return respond({ ok: true, quotation: issuedQuote, message: "OBA quotation issued. Confirm the customer has received the quote and payment instructions before changing the booking to awaiting payment." }, 201, originHeader);
         }
         if (body.action === "booking.status") {
-          const allowed = ["request_received","checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected","refunded"];
-          if (!allowed.includes(body.status)) return respond({ error: "Invalid booking status." }, 400, originHeader);
+          const transitions: Record<string, string[]> = {
+            request_received: ["checking_availability", "cancelled", "rejected"],
+            checking_availability: ["quoted", "cancelled", "rejected"],
+            quoted: ["awaiting_payment", "cancelled", "rejected"],
+            awaiting_payment: ["payment_under_review", "cancelled"],
+            payment_under_review: ["confirmed", "cancelled"],
+            confirmed: ["fulfilling", "cancelled"],
+            fulfilling: ["completed"],
+          };
+          const { data: booking, error: bookingLookupError } = await db.schema("public").from("bookings").select("status").eq("id", body.id).single();
+          if (bookingLookupError) throw bookingLookupError;
+          if (!(transitions[booking.status] || []).includes(body.status)) {
+            return respond({ error: "That booking status change is not allowed from its current stage." }, 409, originHeader);
+          }
+          if (body.status === "awaiting_payment") {
+            const { count, error: quoteCheckError } = await db.schema("public").from("quotations").select("id", { count: "exact", head: true }).eq("booking_id", body.id).in("status", ["issued", "accepted"]);
+            if (quoteCheckError) throw quoteCheckError;
+            if (!count) return respond({ error: "Issue an OBA quotation before requesting payment." }, 409, originHeader);
+          }
+          if (body.status === "payment_under_review") {
+            const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("booking_id", body.id).eq("status", "pending_verification");
+            if (paymentCheckError) throw paymentCheckError;
+            if (!count) return respond({ error: "There is no payment awaiting review for this booking." }, 409, originHeader);
+          }
           if (body.status === "confirmed") {
-            const { data: booking, error: bookingLookupError } = await db.schema("public").from("bookings").select("status").eq("id", body.id).single();
-            if (bookingLookupError) throw bookingLookupError;
-            if (!["awaiting_payment", "payment_under_review"].includes(booking.status)) {
-              return respond({ error: "Only a booking awaiting payment review can be confirmed." }, 409, originHeader);
-            }
             const { count, error: paymentCheckError } = await db.schema("private").from("payment_records").select("id", { count: "exact", head: true }).eq("booking_id", body.id).eq("status", "verified");
             if (paymentCheckError) throw paymentCheckError;
             if (!count) return respond({ error: "A booking can only be confirmed after OBA has verified its payment." }, 400, originHeader);
           }
-          const { error } = await db.schema("public").from("bookings").update({ status: body.status, updated_at: new Date().toISOString() }).eq("id", body.id);
+          const { error } = await db.schema("public").from("bookings").update({ status: body.status, updated_at: new Date().toISOString() }).eq("id", body.id).eq("status", booking.status);
           if (error) throw error;
           return respond({ ok: true }, 200, originHeader);
         }
         if (body.action === "payment.verify") {
           if (typeof body.verified !== "boolean") return respond({ error: "Payment verification decision must be true or false." }, 400, originHeader);
-          const { data: payment, error: lookupError } = await db.schema("private").from("payment_records").select("id, booking_id, status").eq("id", body.id).single();
+          const { data: payment, error: lookupError } = await db.schema("private").from("payment_records").select("id, booking_id, quotation_id, amount, currency, status").eq("id", body.id).single();
           if (lookupError) throw lookupError;
           if (payment.status !== "pending_verification") return respond({ error: "This payment is no longer awaiting verification." }, 409, originHeader);
           const { data: booking, error: bookingLookupError } = await db.schema("public").from("bookings").select("status").eq("id", payment.booking_id).single();
           if (bookingLookupError) throw bookingLookupError;
           if (body.verified && !["awaiting_payment", "payment_under_review"].includes(booking.status)) {
             return respond({ error: "This booking is not awaiting payment. Its current status must be reviewed before payment can confirm it." }, 409, originHeader);
+          }
+          if (body.verified) {
+            if (!payment.quotation_id) return respond({ error: "This payment is not linked to an OBA quotation and cannot confirm the booking." }, 409, originHeader);
+            const { data: quote, error: quoteLookupError } = await db.schema("public").from("quotations").select("id, total_amount, currency, status").eq("id", payment.quotation_id).eq("booking_id", payment.booking_id).single();
+            if (quoteLookupError) throw quoteLookupError;
+            if (!["issued", "accepted"].includes(quote.status) || Number(payment.amount) !== Number(quote.total_amount) || payment.currency.trim() !== quote.currency.trim()) {
+              return respond({ error: "The payment amount or currency does not exactly match the active OBA quotation. Review it manually before verification." }, 409, originHeader);
+            }
           }
           const { data: updatedPayment, error } = await db.schema("private").from("payment_records").update({
             status: body.verified ? "verified" : "rejected",
