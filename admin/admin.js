@@ -67,7 +67,11 @@
     return [status,...(map[status]||[])];
   }
   function quoteSummary(b) {
-    return (b.quotations||[]).map(q=>'<div class="quote-summary"><b>'+safe(q.quote_reference)+'</b> · '+statusPill(q.status)+'<br><small>OBA total: '+safe(q.total_amount+' '+q.currency)+'</small><br><button type="button" class="copy-quote" data-quote="'+safe(q.id)+'">Copy customer quote</button></div>').join("");
+    return (b.quotations||[]).map(q=>{
+      const displayStatus=q.status==="issued"&&q.valid_until&&new Date(q.valid_until).getTime()<=Date.now()?"expired":q.status;
+      const withdraw=q.status==="issued"&&["quoted","awaiting_payment"].includes(b.status)?'<br><button type="button" class="withdraw-quote" data-withdraw-quote="'+safe(q.id)+'">Withdraw / revise</button>':"";
+      return '<div class="quote-summary"><b>'+safe(q.quote_reference)+'</b> · '+statusPill(displayStatus)+'<br><small>OBA total: '+safe(q.total_amount+' '+q.currency)+'</small><br><button type="button" class="copy-quote" data-quote="'+safe(q.id)+'">Copy customer quote</button>'+withdraw+'</div>';
+    }).join("");
   }
   function quoteEditor(b) {
     const active=(b.quotations||[]).some(q=>["issued","accepted"].includes(q.status));
@@ -84,6 +88,14 @@
     if(!bookingsCache.length){host.innerHTML='<p class="muted" style="padding:18px">No booking requests have arrived yet.</p>';return;}
     host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+nextBookingStatuses(b.status).map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button><button class="reject-payment" data-payment-reject="'+p.id+'">Reject payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
     host.querySelectorAll("[data-booking]").forEach(s=>s.onchange=async()=>{if(!s.value)return;try{await api("",{action:"booking.status",id:s.dataset.booking,status:s.value});toast("Booking status updated.");await loadBookings();}catch(e){toast(e.message);}});
+    host.querySelectorAll("[data-withdraw-quote]").forEach(button=>button.onclick=async()=>{
+      if(!confirm("Withdraw this quotation? It will no longer be valid for payment. You can then prepare a revised OBA quotation. Payments under review or already verified cannot be withdrawn."))return;
+      try{
+        await api("",{action:"quotation.withdraw",id:button.dataset.withdrawQuote});
+        toast("Quotation withdrawn. You can prepare a revised quote.");
+        await loadBookings();
+      }catch(err){toast(err.message);}
+    });
     host.querySelectorAll("[data-quote]").forEach(button=>button.onclick=async()=>{
       const booking=bookingsCache.find(b=>(b.quotations||[]).some(q=>q.id===button.dataset.quote));
       const quote=booking?.quotations?.find(q=>q.id===button.dataset.quote);
