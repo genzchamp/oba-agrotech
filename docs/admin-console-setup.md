@@ -25,15 +25,18 @@ The admin console lives at `/admin/` and is intentionally not linked from the pu
 Do not use `user_metadata` for admin roles. Users can edit their own user metadata. Only an owner-controlled `app_metadata` claim is trusted by the backend.
 
 ## Current capabilities
-- Overview counts, supplier records (including private contacts), product catalogue, bookings and payment review.
+- Overview counts, supplier records (including private contacts), product catalogue, bookings, quotations and payment review.
 - Add suppliers; their public listing remains hidden and pending verification.
 - Verify suppliers and publish/hide their public business listing.
 - Add product drafts and publish/unpublish products.
-- Update booking statuses.
-- Verify a payment only after independently confirming the actual credit in OBA's bank/provider account. A screenshot is not proof of settlement.
+- Prepare an OBA selling-price quotation from every item in a booking, add delivery cost and validity, then issue it to the customer. The dashboard can copy a customer-ready quotation message for manual sharing.
+- Move bookings only through permitted stages: availability check, quotation, payment review, confirmation, fulfilment and completion. Cancel/reject actions are limited to appropriate stages.
+- Verify payment only when the linked quotation is active and the received amount and currency exactly match it, after independently confirming actual credit in OBA's bank/provider account. A screenshot is not proof of settlement.
+- Private supplier fields are allowlisted by the backend; browser input cannot change supplier IDs or write arbitrary private columns.
 
 ## Important launch gaps
-- No payment gateway is connected.
-- No automated supplier payout or customer notification is enabled.
-- Quotation creation/editing, delivery management, refunds, audit event writing, and full customer account onboarding are not yet implemented in this first admin release.
-- Do not accept live orders until the admin account, email settings, customer-facing booking flow, backups and end-to-end access tests are completed.
+- No payment gateway is connected; payment records must not be treated as proof until an administrator verifies the actual bank/provider credit.
+- No automated supplier payout or customer notification is enabled. Quotations are copied and shared manually by OBA.
+- Quotation editing/revision workflow, delivery management, refunds, audit event writing, and customer account/booking onboarding are not yet implemented.
+- The validation workflow checks admin JavaScript syntax and type-checks the Edge Function when GitHub Actions runs. A workflow run has not yet been observed for this draft.
+- Do not accept live orders until the customer-facing booking flow, admin login, email settings, backups, deployment configuration and end-to-end tests are completed.
