@@ -39,5 +39,5 @@ Do not use `user_metadata` for admin roles. Users can edit their own user metada
 - No payment gateway is connected; payment records must not be treated as proof until an administrator verifies the actual bank/provider credit.
 - No automated supplier payout or customer notification is enabled. Quotations are copied and shared manually by OBA.
 - Quotation editing/revision workflow, delivery management, refunds, audit event writing, and customer account/booking onboarding are not yet implemented.
-- The validation workflow checks admin JavaScript syntax and type-checks the Edge Function when GitHub Actions runs. A workflow run has not yet been observed for this draft.
+- The GitHub Actions validation workflow checks admin JavaScript syntax and type-checks the Edge Function. The current draft head has passed both checks.
 - Do not accept live orders until the customer-facing booking flow, admin login, email settings, backups, deployment configuration and end-to-end tests are completed.
