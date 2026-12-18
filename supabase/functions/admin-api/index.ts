@@ -172,6 +172,71 @@ Deno.serve(async (req: Request) => {
           if (error) throw error;
           return respond({ ok: true }, 200, originHeader);
         }
+        if (body.action === "quotation.create") {
+          const bookingId = body.booking_id;
+          const deliveryFee = Number(body.delivery_fee ?? 0);
+          if (typeof bookingId !== "string" || !bookingId) return respond({ error: "A booking is required." }, 400, originHeader);
+          if (!Number.isFinite(deliveryFee) || deliveryFee < 0) return respond({ error: "Delivery fee must be a valid non-negative amount." }, 400, originHeader);
+          if (!Array.isArray(body.items) || body.items.length === 0) return respond({ error: "At least one booking item is required." }, 400, originHeader);
+          const { data: booking, error: bookingError } = await db.schema("public").from("bookings").select("id, status, currency").eq("id", bookingId).single();
+          if (bookingError) throw bookingError;
+          if (!["request_received", "checking_availability", "quoted"].includes(booking.status)) {
+            return respond({ error: "A quotation can only be prepared for a booking still being checked or quoted." }, 409, originHeader);
+          }
+          const { data: activeQuotes, error: activeQuoteError } = await db.schema("public").from("quotations").select("id").eq("booking_id", bookingId).in("status", ["issued", "accepted"]);
+          if (activeQuoteError) throw activeQuoteError;
+          if (activeQuotes?.length) return respond({ error: "This booking already has an active quotation. Withdraw or expire it before issuing a replacement." }, 409, originHeader);
+          const { data: bookingItems, error: itemsError } = await db.schema("public").from("booking_items").select("id, product_id, quantity, unit, products(title)").eq("booking_id", bookingId);
+          if (itemsError) throw itemsError;
+          const itemMap = new Map((bookingItems || []).map((item: any) => [item.id, item]));
+          if (body.items.length !== itemMap.size) return respond({ error: "The quotation must include every item in this booking." }, 400, originHeader);
+          const quoteItems = [];
+          let subtotal = 0;
+          for (const input of body.items) {
+            const source = itemMap.get(input.booking_item_id) as any;
+            const unitPrice = Number(input.unit_price);
+            if (!source || !Number.isFinite(unitPrice) || unitPrice < 0) return respond({ error: "Each booking item needs a valid non-negative OBA selling price." }, 400, originHeader);
+            const lineTotal = Number(source.quantity) * unitPrice;
+            if (!Number.isFinite(lineTotal)) return respond({ error: "A quotation line total is invalid." }, 400, originHeader);
+            subtotal += lineTotal;
+            quoteItems.push({
+              description: source.products?.title || "Requested product",
+              quantity: source.quantity,
+              unit: source.unit,
+              unit_price: unitPrice,
+              line_total: lineTotal,
+            });
+          }
+          const totalAmount = subtotal + deliveryFee;
+          if (!Number.isFinite(totalAmount) || totalAmount <= 0) return respond({ error: "The quotation total must be greater than zero." }, 400, originHeader);
+          const { data: quote, error: quoteError } = await db.schema("public").from("quotations").insert({
+            booking_id: bookingId,
+            status: "draft",
+            currency: booking.currency || "NGN",
+            subtotal,
+            delivery_fee: deliveryFee,
+            total_amount: totalAmount,
+            valid_until: body.valid_until || null,
+          }).select().single();
+          if (quoteError) throw quoteError;
+          const { error: quoteItemsError } = await db.schema("public").from("quotation_items").insert(quoteItems.map(item => ({ quotation_id: quote.id, ...item })));
+          if (quoteItemsError) {
+            await db.schema("public").from("quotations").delete().eq("id", quote.id);
+            throw quoteItemsError;
+          }
+          const { data: issuedQuote, error: issueError } = await db.schema("public").from("quotations").update({ status: "issued", issued_at: new Date().toISOString() }).eq("id", quote.id).eq("status", "draft").select().single();
+          if (issueError || !issuedQuote) {
+            await db.schema("public").from("quotations").delete().eq("id", quote.id);
+            if (issueError) throw issueError;
+            return respond({ error: "The quotation could not be issued. Please refresh and try again." }, 409, originHeader);
+          }
+          const { error: bookingUpdateError } = await db.schema("public").from("bookings").update({ status: "quoted", updated_at: new Date().toISOString() }).eq("id", bookingId);
+          if (bookingUpdateError) {
+            await db.schema("public").from("quotations").update({ status: "withdrawn" }).eq("id", quote.id);
+            throw bookingUpdateError;
+          }
+          return respond({ ok: true, quotation: issuedQuote, message: "OBA quotation issued. Confirm the customer has received the quote and payment instructions before changing the booking to awaiting payment." }, 201, originHeader);
+        }
         if (body.action === "booking.status") {
           const allowed = ["request_received","checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected","refunded"];
           if (!allowed.includes(body.status)) return respond({ error: "Invalid booking status." }, 400, originHeader);
