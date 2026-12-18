@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#10271d">
+  <title>OBA AgroTech | Admin</title>
+  <link rel="stylesheet" href="./admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script defer src="./admin.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../index.html"><span class="mark">OBA</span><span><b>AgroTech</b><small>OPERATIONS CONSOLE</small></span></a>
+      <span class="secure"><i></i> SECURE ADMIN</span>
+    </header>
+    <section id="loginView" class="login-wrap">
+      <div class="login-card">
+        <p class="eyebrow">PRIVATE ACCESS</p>
+        <h1>Welcome back.</h1>
+        <p class="muted">Sign in with your authorised OBA AgroTech administrator account.</p>
+        <form id="loginForm">
+          <label>Email address<input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+          <button class="primary" type="submit">Sign in securely <span>→</span></button>
+          <p id="loginMessage" class="message" role="status"></p>
+        </form>
+        <p class="footnote">Access is restricted to accounts assigned the administrator role. Public registration is disabled.</p>
+      </div>
+    </section>
+    <section id="appView" hidden>
+      <div class="welcome-row"><div><p class="eyebrow">OPERATIONS OVERVIEW</p><h1>Good to see you.</h1><p class="muted">Your OBA-managed poultry commerce workspace.</p></div><button id="signOut" class="ghost">Sign out</button></div>
+      <div class="stats">
+        <article><span>SUPPLIERS</span><strong id="statSuppliers">—</strong></article>
+        <article><span>PRODUCTS</span><strong id="statProducts">—</strong></article>
+        <article><span>BOOKING REQUESTS</span><strong id="statBookings">—</strong></article>
+        <article class="attention"><span>PAYMENTS TO REVIEW</span><strong id="statPayments">—</strong></article>
+      </div>
+      <nav class="tabs" aria-label="Admin sections">
+        <button class="tab active" data-tab="bookings">Bookings</button><button class="tab" data-tab="suppliers">Suppliers</button><button class="tab" data-tab="products">Products</button>
+      </nav>
+      <section id="panel-bookings" class="panel"><div class="panel-head"><div><h2>Booking requests</h2><p class="muted">Review customer orders and update fulfilment status.</p></div><button class="ghost refresh">Refresh</button></div><div id="bookingsList" class="table-wrap"><p class="muted">Loading bookings…</p></div></section>
+      <section id="panel-suppliers" class="panel" hidden><div class="panel-head"><div><h2>Supplier management</h2><p class="muted">Private contact records stay inside OBA's secure backend.</p></div><button id="newSupplierBtn" class="primary small">Add supplier +</button></div><div id="suppliersList" class="table-wrap"></div>
+        <form id="supplierForm" class="form-card" hidden><div class="form-head"><h3>Add supplier privately</h3><button type="button" id="closeSupplier" class="close">×</button></div><div class="form-grid">
+          <label>Business name *<input name="business_name" required></label><label>Public display name<input name="display_name"></label><label>Region / State<input name="region" placeholder="e.g. Kano, Nigeria"></label><label>Contact person<input name="contact_person"></label><label>Private phone<input name="phone" type="tel"></label><label>Private WhatsApp<input name="whatsapp" type="tel"></label><label>Private email<input name="email" type="email"></label><label>Physical address<input name="physical_address"></label><label class="wide">Public description<textarea name="public_description" rows="2"></textarea></label><label class="wide">Internal notes (private)<textarea name="internal_notes" rows="2"></textarea></label>
+        </div><button class="primary" type="submit">Save supplier securely</button><p id="supplierMessage" class="message"></p></form>
+      </section>
+      <section id="panel-products" class="panel" hidden><div class="panel-head"><div><h2>Product catalogue</h2><p class="muted">New products start as drafts and are not public until approved.</p></div><button id="newProductBtn" class="primary small">Add product +</button></div><div id="productsList" class="table-wrap"></div>
+        <form id="productForm" class="form-card" hidden><div class="form-head"><h3>Add product draft</h3><button type="button" id="closeProduct" class="close">×</button></div><div class="form-grid">
+          <label>Product title *<input name="title" required></label><label>Supplier *<select name="supplier_id" id="productSupplier" required></select></label><label>Product type<select name="product_type"><option value="day_old_pullets">Day-old pullets</option><option value="point_of_lay_pullets">Point-of-lay pullets</option><option value="day_old_broilers">Day-old broilers</option><option value="eggs">Eggs</option><option value="feed">Feed</option><option value="health_supply">Health supplies</option><option value="equipment">Equipment</option><option value="service">Service</option><option value="other">Other</option></select></label><label>Unit<input name="unit" value="bird" required></label><label>Minimum order quantity<input name="minimum_order_quantity" type="number" min="1" value="1" required></label><label>URL slug<input name="slug" required placeholder="day-old-pullets"></label><label class="wide">Description<textarea name="description" rows="2"></textarea></label>
+        </div><button class="primary" type="submit">Save product draft</button><p id="productMessage" class="message"></p></form>
+      </section>
+      <p class="footnote bottom-note">OBA AgroTech · Private operations. Verify every payment against actual account credit before confirming an order.</p>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
