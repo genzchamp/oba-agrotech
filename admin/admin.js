@@ -82,7 +82,7 @@
     bookingsCache=await api("bookings");
     const host=document.getElementById("bookingsList");
     if(!bookingsCache.length){host.innerHTML='<p class="muted" style="padding:18px">No booking requests have arrived yet.</p>';return;}
-    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+nextBookingStatuses(b.status).map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
+    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+nextBookingStatuses(b.status).map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button><button class="reject-payment" data-payment-reject="'+p.id+'">Reject payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
     host.querySelectorAll("[data-booking]").forEach(s=>s.onchange=async()=>{if(!s.value)return;try{await api("",{action:"booking.status",id:s.dataset.booking,status:s.value});toast("Booking status updated.");await loadBookings();}catch(e){toast(e.message);}});
     host.querySelectorAll("[data-quote]").forEach(button=>button.onclick=async()=>{
       const booking=bookingsCache.find(b=>(b.quotations||[]).some(q=>q.id===button.dataset.quote));
@@ -107,6 +107,14 @@
       try{
         await api("",{action:"quotation.create",booking_id:booking.id,items,delivery_fee:deliveryFee,valid_until:validLocal?new Date(validLocal).toISOString():null});
         toast("OBA quotation issued. Follow up with the customer to share it.");
+        await Promise.all([loadBookings(),refreshOverview()]);
+      }catch(err){toast(err.message);}
+    });
+    host.querySelectorAll("[data-payment-reject]").forEach(button=>button.onclick=async()=>{
+      if(!confirm("Reject this payment submission? Only do this after checking the account and confirming that the credit is missing, incorrect or otherwise invalid. The booking will return to awaiting payment."))return;
+      try{
+        await api("",{action:"payment.verify",id:button.dataset.paymentReject,verified:false,internal_note:"Payment submission rejected after administrator review."});
+        toast("Payment rejected. Booking returned to awaiting payment.");
         await Promise.all([loadBookings(),refreshOverview()]);
       }catch(err){toast(err.message);}
     });
