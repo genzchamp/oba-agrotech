@@ -209,10 +209,10 @@ Deno.serve(async (req: Request) => {
           if (!updatedPayment) return respond({ error: "This payment was updated by another request. Refresh and review it again." }, 409, originHeader);
           if (body.verified) {
             const { data: updatedBooking, error: bookingError } = await db.schema("public").from("bookings").update({ status: "confirmed", updated_at: new Date().toISOString() }).eq("id", payment.booking_id).in("status", ["awaiting_payment", "payment_under_review"]).select("id").maybeSingle();
-            if (bookingError) throw bookingError;
-            if (!updatedBooking) {
+            if (bookingError || !updatedBooking) {
               const { error: rollbackError } = await db.schema("private").from("payment_records").update({ status: "pending_verification", verified_by: null, verified_at: null, internal_note: null }).eq("id", body.id).eq("status", "verified");
               if (rollbackError) throw rollbackError;
+              if (bookingError) throw bookingError;
               return respond({ error: "The booking status changed during verification. The payment was returned to pending review; refresh before trying again." }, 409, originHeader);
             }
           }
