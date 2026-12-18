@@ -4,3 +4,5 @@
 .quote-summary button{margin-top:5px;border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:7px;padding:6px 8px;font-size:10px;font-weight:800;cursor:pointer}
 
 .verify-payment,.reject-payment{display:inline-block;margin:5px 4px 0 0;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--forest);padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer}.reject-payment{color:#9a3d32;border-color:#edd8d3}
+
+.withdraw-quote{margin:5px 4px 0 0;border:1px solid #edd8d3;background:#fff;color:#9a3d32;border-radius:7px;padding:6px 8px;font-size:10px;font-weight:800;cursor:pointer}
