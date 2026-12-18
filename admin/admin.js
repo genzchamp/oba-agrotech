@@ -54,8 +54,20 @@
     document.querySelectorAll("[data-unpublish]").forEach(b=>b.onclick=()=>updateProduct(b.dataset.unpublish,{listing_status:"draft"}));
   }
   async function updateProduct(id,fields){try{await api("",{action:"product.update",id,...fields});toast("Product updated.");await Promise.all([loadProducts(),refreshOverview()]);}catch(e){toast(e.message);}}
+  function nextBookingStatuses(status) {
+    const map={
+      request_received:["checking_availability","cancelled","rejected"],
+      checking_availability:["quoted","cancelled","rejected"],
+      quoted:["awaiting_payment","cancelled","rejected"],
+      awaiting_payment:["payment_under_review","cancelled"],
+      payment_under_review:["confirmed","cancelled"],
+      confirmed:["fulfilling","cancelled"],
+      fulfilling:["completed"]
+    };
+    return [status,...(map[status]||[])];
+  }
   function quoteSummary(b) {
-    return (b.quotations||[]).map(q=>'<div class="quote-summary"><b>'+safe(q.quote_reference)+'</b> · '+statusPill(q.status)+'<br><small>OBA total: '+safe(q.total_amount+' '+q.currency)+'</small></div>').join("");
+    return (b.quotations||[]).map(q=>'<div class="quote-summary"><b>'+safe(q.quote_reference)+'</b> · '+statusPill(q.status)+'<br><small>OBA total: '+safe(q.total_amount+' '+q.currency)+'</small><br><button type="button" class="copy-quote" data-quote="'+safe(q.id)+'">Copy customer quote</button></div>').join("");
   }
   function quoteEditor(b) {
     const active=(b.quotations||[]).some(q=>["issued","accepted"].includes(q.status));
@@ -70,8 +82,16 @@
     bookingsCache=await api("bookings");
     const host=document.getElementById("bookingsList");
     if(!bookingsCache.length){host.innerHTML='<p class="muted" style="padding:18px">No booking requests have arrived yet.</p>';return;}
-    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+["checking_availability","quoted","awaiting_payment","payment_under_review","confirmed","fulfilling","completed","cancelled","rejected"].map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
+    host.innerHTML='<table class="data-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>REQUEST</th><th>DELIVERY</th><th>STATUS</th><th>PAYMENT</th><th>UPDATE</th></tr></thead><tbody>'+bookingsCache.map(b=>'<tr><td><b>'+safe(b.reference)+'</b><br><small>'+new Date(b.created_at).toLocaleDateString()+'</small></td><td>'+safe(b.customer?.display_name || b.customer?.phone || (b.customer_id||"").slice(0,8))+'…</td><td>'+((b.booking_items||[]).map(i=>safe(i.products?.title||"Product")+" × "+safe(i.quantity)).join("<br>")||"—")+'</td><td>'+safe(b.delivery_area)+'</td><td>'+statusPill(b.status)+'</td><td>'+((b.payments||[]).map(p=>{const q=(b.quotations||[]).find(q=>q.id===p.quotation_id);return safe(p.amount+" "+p.currency)+" · "+statusPill(p.status)+(p.payment_reference?"<br><small>Ref: "+safe(p.payment_reference)+"</small>":"")+(q?"<br><small>Quote total: "+safe(q.total_amount+" "+q.currency)+"</small>":"<br><small>No linked quotation</small>");}).join("<br>")||"No payment")+quoteSummary(b)+'</td><td><select data-booking="'+b.id+'"><option value="">Choose…</option>'+nextBookingStatuses(b.status).map(s=>'<option value="'+s+'" '+(b.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select>'+(b.payments||[]).filter(p=>p.status==="pending_verification").map(p=>'<button class="verify-payment" data-payment="'+p.id+'">Verify payment</button>').join("")+quoteEditor(b)+'</td></tr>').join("")+'</tbody></table>';
     host.querySelectorAll("[data-booking]").forEach(s=>s.onchange=async()=>{if(!s.value)return;try{await api("",{action:"booking.status",id:s.dataset.booking,status:s.value});toast("Booking status updated.");await loadBookings();}catch(e){toast(e.message);}});
+    host.querySelectorAll("[data-quote]").forEach(button=>button.onclick=async()=>{
+      const booking=bookingsCache.find(b=>(b.quotations||[]).some(q=>q.id===button.dataset.quote));
+      const quote=booking?.quotations?.find(q=>q.id===button.dataset.quote);
+      if(!booking||!quote)return;
+      const lines=(quote.items||[]).map(item=>"- "+item.description+": "+item.quantity+" "+item.unit+" × NGN "+Number(item.unit_price).toLocaleString("en-NG")+" = NGN "+Number(item.line_total).toLocaleString("en-NG"));
+      const message=["OBA AgroTech — Official Supply Quotation","Booking: "+booking.reference,"Quotation: "+quote.quote_reference,"",...lines,"","Subtotal: NGN "+Number(quote.subtotal).toLocaleString("en-NG"),"Delivery: NGN "+Number(quote.delivery_fee).toLocaleString("en-NG"),"TOTAL: NGN "+Number(quote.total_amount).toLocaleString("en-NG"),quote.valid_until?"Valid until: "+new Date(quote.valid_until).toLocaleString("en-NG"):"","", "Please confirm acceptance with OBA AgroTech. Payment is made to OBA only using the official payment instructions provided after acceptance."].filter(Boolean).join("\n");
+      try{await navigator.clipboard.writeText(message);toast("Customer quotation copied. Share it through OBA's official channel.");}catch(e){toast("Copy is unavailable in this browser. Open the quotation details and copy manually.");}
+    });
     host.querySelectorAll("[data-quote-booking]").forEach(form=>form.onsubmit=async e=>{
       e.preventDefault();
       const booking=bookingsCache.find(x=>x.id===form.dataset.quoteBooking);
