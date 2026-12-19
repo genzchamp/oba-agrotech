@@ -1,6 +1,6 @@
 -- OBA AgroTech customer booking submission
 -- Creates a booking and all requested items atomically for the signed-in customer.
--- This migration is committed to the draft branch only; it is not applied to Supabase.
+-- Draft migration only: do not apply to the live Supabase project before review.
 
 create or replace function public.create_customer_booking(
   p_delivery_area text,
@@ -32,11 +32,15 @@ begin
     raise exception 'Enter a valid delivery or collection location.';
   end if;
 
+  if p_preferred_delivery_date is not null and p_preferred_delivery_date < current_date then
+    raise exception 'Choose today or a future preferred date.';
+  end if;
+
   if p_customer_note is not null and length(p_customer_note) > 1200 then
     raise exception 'Your note is too long.';
   end if;
 
-  if jsonb_typeof(p_items) <> 'array' then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then
     raise exception 'Select at least one product.';
   end if;
 
@@ -62,7 +66,7 @@ begin
     raise exception 'Remove duplicate products from your booking.';
   end if;
 
-  -- Validate each product against the current public catalogue and its minimum order.
+  -- Validate every product against the current public catalogue and its minimum order.
   for v_item in select value from jsonb_array_elements(p_items)
   loop
     begin
