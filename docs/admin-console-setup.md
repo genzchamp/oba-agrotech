@@ -1,14 +1,16 @@
-# OBA AgroTech Admin Console
+# OBA AgroTech Admin and Customer Console
 
-The admin console lives at `/admin/` and is intentionally not linked from the public navigation.
+The admin console lives at `/admin/` and is intentionally not linked from the public navigation. The customer account and booking portal is `/marketplace-account.html`.
 
 ## Security model
-- Browser uses only the Supabase publishable key in `admin/config.js`.
-- Sign-in is through Supabase Auth; there is no public sign-up form.
-- The Edge Function `admin-api` requires a valid user JWT and checks the trusted `app_metadata.role === "admin"` claim.
+- Browser pages use only the Supabase publishable key in `admin/config.js`.
+- Customer access uses Supabase Auth and Row Level Security. Customers can read only their own profile, bookings, booking items and issued/accepted quotations.
+- The customer booking database function derives the customer ID from the signed-in JWT; it never accepts a customer ID from the browser.
+- The booking function validates currently published products, verified/visible suppliers, minimum quantities and item limits, then creates the booking and all booking items atomically.
+- The admin Edge Function `admin-api` requires a valid user JWT and checks the trusted `app_metadata.role === "admin"` claim.
 - Private supplier contacts and payment records are read/written only by the Edge Function using the server-side Supabase admin client.
 - Never place a Supabase secret/service-role key in GitHub, browser code, or `config.js`.
-- Admin page is marked `noindex,nofollow`; this is not an access control. Authentication and server authorization are the real protection.
+- Admin and customer pages are marked `noindex,nofollow`; this is not access control. Authentication and server authorization are the real protection.
 
 ## One-time administrator setup
 1. In Supabase Studio for the OBA AgroTech project, open Authentication > Users.
@@ -20,11 +22,21 @@ The admin console lives at `/admin/` and is intentionally not linked from the pu
    where id = 'REPLACE-WITH-THE-EXACT-USER-UUID';
    ```
 4. Sign out and sign back in so the new JWT contains the updated claim.
-5. Open `https://genzchamp.github.io/oba-agrotech/admin/` after the branch is merged and published.
+5. Open `https://genzchamp.github.io/oba-agrotech/admin/` only after the PR is reviewed, merged and published.
 
 Do not use `user_metadata` for admin roles. Users can edit their own user metadata. Only an owner-controlled `app_metadata` claim is trusted by the backend.
 
-## Current capabilities
+## Customer portal configuration
+Before publishing the customer portal:
+1. Review and apply `supabase/migrations/20261219000000_customer_booking_rpc.sql` to the separate OBA AgroTech Supabase project. This migration is currently only a file in the draft GitHub branch; it has not been applied to the live database.
+2. In Supabase Authentication > URL Configuration, add the exact customer portal URL to the Redirect URLs allowlist: `https://genzchamp.github.io/oba-agrotech/marketplace-account.html`. Keep the existing admin redirect URLs.
+3. Confirm the project's email confirmation behaviour and test sign-up, confirmation, sign-in and password reset. Do not disable email confirmation just to make testing easier.
+4. Publish at least one product only after its supplier has been verified and its public listing is visible. The customer catalogue intentionally shows published products only.
+5. Test with a separate ordinary customer account. Confirm that it cannot see another customer's bookings or any supplier private data.
+
+The customer page can create an account, sign in, browse approved products, submit a booking request, and view its own booking history and quotations issued by OBA. It does not accept payment or mark a quotation as accepted. Payment instructions remain an OBA-managed step outside the portal.
+
+## Current admin capabilities
 - Overview counts, supplier records (including private contacts), product catalogue, bookings, quotations and payment review.
 - Add suppliers; their public listing remains hidden and pending verification.
 - Verify suppliers and publish/hide their public business listing.
@@ -38,6 +50,6 @@ Do not use `user_metadata` for admin roles. Users can edit their own user metada
 ## Important launch gaps
 - No payment gateway is connected; payment records must not be treated as proof until an administrator verifies the actual bank/provider credit.
 - No automated supplier payout or customer notification is enabled. Quotations are copied and shared manually by OBA.
-- Quotation editing/revision workflow, delivery management, refunds, audit event writing, and customer account/booking onboarding are not yet implemented.
-- The GitHub Actions validation workflow checks admin JavaScript syntax and type-checks the Edge Function. The current draft head has passed both checks.
-- Do not accept live orders until the customer-facing booking flow, admin login, email settings, backups, deployment configuration and end-to-end tests are completed.
+- Customer quotation acceptance and payment submission, delivery management, refunds, audit event writing, automated email notifications and end-to-end tests remain future work.
+- The GitHub Actions validation workflow checks admin JavaScript syntax and type-checks the Edge Function. The latest draft revision's validation run passed.
+- Do not accept live orders until the migration is reviewed and applied, customer and admin flows are tested, email settings, backups and deployment configuration are confirmed, and the owner explicitly approves launch.
