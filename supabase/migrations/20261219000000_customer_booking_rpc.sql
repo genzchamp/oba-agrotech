@@ -22,6 +22,7 @@ declare
   v_quantity numeric;
   v_unit text;
   v_minimum numeric;
+  v_availability text;
   v_count integer;
 begin
   if v_customer_id is null then
@@ -80,10 +81,11 @@ begin
       raise exception 'Enter a valid quantity for every product.';
     end if;
 
-    select p.unit, p.minimum_order_quantity
-      into v_unit, v_minimum
+    select p.unit, p.minimum_order_quantity, coalesce(pa.availability_status, 'unknown')
+      into v_unit, v_minimum, v_availability
     from public.products p
     join public.suppliers_public s on s.id = p.supplier_id
+    left join public.product_availability pa on pa.product_id = p.id
     where p.id = v_product_id
       and p.listing_status = 'published'
       and s.listing_visible = true
@@ -91,6 +93,10 @@ begin
 
     if not found then
       raise exception 'A selected product is no longer available for booking. Refresh the catalogue.';
+    end if;
+
+    if v_availability = 'unavailable' then
+      raise exception 'A selected product is currently marked unavailable. Refresh the catalogue or contact OBA.';
     end if;
 
     if v_quantity < v_minimum then
