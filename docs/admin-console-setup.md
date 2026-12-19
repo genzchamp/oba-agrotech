@@ -28,9 +28,9 @@ Do not use `user_metadata` for admin roles. Users can edit their own user metada
 
 ## Customer portal configuration
 Before publishing the customer portal:
-1. Review and apply `supabase/migrations/20261219000000_customer_booking_rpc.sql` to the separate OBA AgroTech Supabase project. This migration is currently only a file in the draft GitHub branch; it has not been applied to the live database.
-2. In Supabase Authentication > URL Configuration, add the exact customer portal URL to the Redirect URLs allowlist: `https://genzchamp.github.io/oba-agrotech/marketplace-account.html`. Keep the existing admin redirect URLs.
-3. Confirm the project's email confirmation behaviour and test sign-up, confirmation, sign-in and password reset. Do not disable email confirmation just to make testing easier.
+1. The booking RPC migration `20261219000000_customer_booking_rpc.sql` has been applied to the separate OBA AgroTech Supabase project and is recorded in migration history. It derives the customer ID from the JWT, validates approved product and supplier status, enforces minimum quantities and rejects products marked unavailable.
+2. In Supabase Authentication > URL Configuration, add the exact customer portal URL to the Redirect URLs allowlist: `https://genzchamp.github.io/oba-agrotech/marketplace-account.html`. Keep the existing admin redirect URLs. This exact allowlist entry is required for both email confirmation and password recovery redirects.
+3. Confirm the project's email confirmation behaviour and test sign-up, confirmation, sign-in and password reset. The customer page now includes a password-update form for recovery links. Do not disable email confirmation just to make testing easier.
 4. Publish at least one product only after its supplier has been verified and its public listing is visible. The customer catalogue intentionally shows published products only.
 5. Test with a separate ordinary customer account. Confirm that it cannot see another customer's bookings or any supplier private data.
 
@@ -51,5 +51,5 @@ The customer page can create an account, sign in, browse approved products, subm
 - No payment gateway is connected; payment records must not be treated as proof until an administrator verifies the actual bank/provider credit.
 - No automated supplier payout or customer notification is enabled. Quotations are copied and shared manually by OBA.
 - Customer quotation acceptance and payment submission, delivery management, refunds, audit event writing, automated email notifications and end-to-end tests remain future work.
-- The GitHub Actions validation workflow checks admin JavaScript syntax and type-checks the Edge Function. The latest draft revision's validation run passed.
-- Do not accept live orders until the migration is reviewed and applied, customer and admin flows are tested, email settings, backups and deployment configuration are confirmed, and the owner explicitly approves launch.
+- The GitHub Actions validation workflow checks admin JavaScript syntax, customer portal JavaScript syntax and the admin Edge Function type-check. Validation passed for the latest database-migration revision; the password-recovery UI change is awaiting its own run.
+- Do not accept live orders until the customer redirect allowlist is configured, customer and admin flows are tested, email settings, backups and deployment configuration are confirmed, and the owner explicitly approves launch.
