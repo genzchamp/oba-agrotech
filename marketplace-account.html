@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a2418">
+<meta name="description" content="Sign in to OBA AgroTech to request poultry supply and track your bookings and quotations.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site-upgrade.css">
+<title>Customer Account | OBA AgroTech</title>
+<style>
+:root{--ca-ink:#07120d;--ca-forest:#0a2418;--ca-green:#123d28;--ca-lime:#d8ff65;--ca-paper:#fbfaf6;--ca-muted:#778078;--ca-line:rgba(7,18,13,.13)}
+*{box-sizing:border-box}body{background:var(--ca-paper);color:var(--ca-ink)}.ca-wrap{width:min(1080px,calc(100% - 32px));margin:auto}
+.ca-head{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--ca-line);gap:15px}.ca-head img{width:145px;height:48px;object-fit:contain;object-position:left}.ca-head a{font-size:12px;font-weight:800;color:var(--ca-green)}
+.ca-hero{padding:48px 0 28px}.ca-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:var(--ca-green);text-transform:uppercase}.ca-hero h1{font-size:clamp(35px,6vw,58px);letter-spacing:-.055em;line-height:1;margin:13px 0}.ca-hero p{max-width:620px;color:var(--ca-muted);font-size:13px;line-height:1.7}
+.ca-panel{background:white;border:1px solid var(--ca-line);border-radius:20px;padding:22px;margin:18px 0}.ca-panel h2{font-size:20px;letter-spacing:-.03em;margin:0 0 8px}.ca-muted{color:var(--ca-muted);font-size:12px;line-height:1.65}.ca-auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ca-field{display:grid;gap:7px;margin:13px 0}.ca-field label{font-size:11px;font-weight:800}.ca-field input,.ca-field textarea,.ca-field select{width:100%;padding:13px;border:1px solid #dce2da;border-radius:11px;background:#fff;color:var(--ca-ink);font:inherit;font-size:13px}.ca-field textarea{min-height:85px;resize:vertical}.ca-btn{border:0;border-radius:999px;background:var(--ca-forest);color:#fff;padding:13px 18px;font-size:12px;font-weight:800;cursor:pointer}.ca-btn.alt{background:#edf2e9;color:var(--ca-green)}.ca-btn:disabled{opacity:.55;cursor:not-allowed}.ca-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.ca-status{padding:12px 14px;border-radius:11px;background:#edf2e9;color:#244b32;font-size:12px;line-height:1.55;margin:12px 0}.ca-status.error{background:#fff0ed;color:#8a3023}.ca-products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}.ca-product{border:1px solid var(--ca-line);border-radius:15px;padding:15px;display:flex;flex-direction:column;gap:9px}.ca-product h3{font-size:16px;margin:0}.ca-product p{font-size:11px;line-height:1.6;color:var(--ca-muted);margin:0}.ca-product small{font-size:10px;color:#526458}.ca-product input{width:100%;padding:10px;border:1px solid #dce2da;border-radius:9px}.ca-product button{margin-top:auto}.ca-cart-row,.ca-booking{border-top:1px solid var(--ca-line);padding:14px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px}.ca-booking{align-items:flex-start;flex-direction:column}.ca-pill{display:inline-block;background:#edf2e9;color:#244b32;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800}.ca-hidden{display:none!important}.ca-foot{padding:28px 0 45px;color:var(--ca-muted);font-size:10px}
+@media(max-width:720px){.ca-auth-grid{grid-template-columns:1fr}.ca-products{grid-template-columns:1fr 1fr}.ca-panel{padding:17px}.ca-hero{padding-top:36px}}
+@media(max-width:440px){.ca-products{grid-template-columns:1fr}.ca-head img{width:120px}}
+</style>
+</head>
+<body>
+<header class="ca-wrap ca-head"><a href="index.html"><img src="oba-logo-header-transparent.png" alt="OBA AgroTech"></a><a href="marketplace.html">Back to Poultry Market ↗</a></header>
+<main class="ca-wrap">
+<section class="ca-hero"><div class="ca-kicker">OBA customer account</div><h1>Your farm supply,<br>coordinated by OBA.</h1><p>Create an account or sign in to request poultry supply, receive OBA quotations and follow the progress of your bookings. Sending a booking request does not require payment.</p></section>
+<section id="authPanel" class="ca-panel">
+<h2>Welcome to OBA AgroTech</h2><p class="ca-muted">Use your email address to create an account or sign in.</p>
+<div class="ca-auth-grid">
+<form id="signupForm"><h3>Create account</h3><div class="ca-field"><label for="signupName">Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div><div class="ca-field"><label for="signupPhone">Phone number</label><input id="signupPhone" autocomplete="tel" maxlength="30" required></div><div class="ca-field"><label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" required></div><div class="ca-field"><label for="signupPassword">Password (at least 8 characters)</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required></div><button class="ca-btn" type="submit">Create account</button></form>
+<form id="loginForm"><h3>Sign in</h3><div class="ca-field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div><div class="ca-field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div><button class="ca-btn" type="submit">Sign in</button><div class="ca-actions"><button class="ca-btn alt" id="resetPassword" type="button">Send password reset link</button></div></form>
+</div><div id="authMessage" class="ca-status ca-hidden" role="status" aria-live="polite"></div>
+</section>
+<section id="accountPanel" class="ca-hidden">
+<div class="ca-panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><div class="ca-kicker">Customer dashboard</div><h2 id="welcomeTitle">Your OBA account</h2><p class="ca-muted" id="accountEmail"></p></div><button class="ca-btn alt" id="signOut">Sign out</button></div></div>
+<section class="ca-panel"><h2>Available poultry supply</h2><p class="ca-muted">Only OBA-approved listings appear here. Final stock, delivery and pricing are confirmed by OBA before a quotation is issued.</p><div id="productMessage" class="ca-status ca-hidden" role="status"></div><div id="products" class="ca-products"></div></section>
+<section class="ca-panel"><h2>Your booking request</h2><p class="ca-muted">Add the products and quantities you need. OBA will check supply and contact you with the next step.</p><div id="cart"><p class="ca-muted">Your selection is empty.</p></div><form id="bookingForm"><div class="ca-field"><label for="deliveryArea">Delivery or collection location</label><input id="deliveryArea" maxlength="240" placeholder="Town, area and state" required></div><div class="ca-field"><label for="deliveryDate">Preferred delivery / collection date (optional)</label><input id="deliveryDate" type="date"></div><div class="ca-field"><label for="customerNote">Additional details (optional)</label><textarea id="customerNote" maxlength="1200" placeholder="Share any relevant requirements."></textarea></div><button class="ca-btn" id="submitBooking" type="submit" disabled>Submit booking request</button></form><div id="bookingMessage" class="ca-status ca-hidden" role="status" aria-live="polite"></div></section>
+<section class="ca-panel"><h2>Your bookings and quotations</h2><p class="ca-muted">Track requests and view quotations issued by OBA.</p><div id="bookingHistory"><p class="ca-muted">Loading your bookings…</p></div></section>
+</section>
+</main>
+<footer class="ca-wrap ca-foot">© <span id="year"></span> OBA AgroTech · Growing Agriculture. Connecting Possibilities.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin/config.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const config=window.OBA_SUPABASE_CONFIG||{};
+  const client=config.url&&config.publishableKey&&window.supabase?window.supabase.createClient(config.url,config.publishableKey):null;
+  let user=null,products=[],cart=new Map();
+  $('year').textContent=new Date().getFullYear();
+  function message(el,text,error){el.textContent=text;el.classList.remove('ca-hidden');el.classList.toggle('error',!!error)}
+  function money(value){return new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(value)}
+  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function showAccount(signedIn){$('authPanel').classList.toggle('ca-hidden',signedIn);$('accountPanel').classList.toggle('ca-hidden',!signedIn)}
+  async function ensureProfile(name,phone){
+    if(!user)return;
+    const {error}=await client.from('profiles').upsert({id:user.id,display_name:name||user.user_metadata?.full_name||user.email,phone:phone||user.user_metadata?.phone||null},{onConflict:'id'});
+    if(error)throw error;
+  }
+  async function loadProducts(){
+    const {data,error}=await client.from('products').select('id,title,description,unit,minimum_order_quantity,image_urls,product_type,category_id,product_categories(name),product_availability(availability_status,public_note)').eq('listing_status','published').order('title');
+    if(error){message($('productMessage'),'We could not load the catalogue. Please refresh or try again.',true);return}
+    products=data||[];
+    $('products').innerHTML=products.length?products.map(p=>'<article class="ca-product"><div class="ca-kicker">'+escapeHtml(p.product_categories?.name||p.product_type||'Poultry supply')+'</div><h3>'+escapeHtml(p.title)+'</h3><p>'+escapeHtml(p.description||'OBA will confirm the relevant supply details.')+'</p><small>Minimum order: '+escapeHtml(p.minimum_order_quantity)+' '+escapeHtml(p.unit)+'</small><small>Availability: '+escapeHtml(p.product_availability?.[0]?.availability_status||'Confirm with OBA')+'</small><label class="ca-muted">Quantity</label><input type="number" min="'+escapeHtml(p.minimum_order_quantity)+'" step="any" value="'+escapeHtml(p.minimum_order_quantity)+'" id="qty-'+p.id+'"><button class="ca-btn alt" type="button" data-add="'+p.id+'">Add to request</button></article>').join(''):'<p class="ca-muted">There are no published products available at the moment. Please check again soon.</p>';
+    $('products').querySelectorAll('[data-add]').forEach(button=>button.addEventListener('click',()=>{const p=products.find(x=>x.id===button.dataset.add),input=$('qty-'+p.id),q=Number(input.value);if(!Number.isFinite(q)||q<p.minimum_order_quantity){message($('bookingMessage'),'Enter a quantity at or above the minimum order.',true);return}cart.set(p.id,q);renderCart()}));
+  }
+  function renderCart(){
+    const entries=[...cart.entries()];
+    $('cart').innerHTML=entries.length?entries.map(([id,q])=>{const p=products.find(x=>x.id===id);return '<div class="ca-cart-row"><span><strong>'+escapeHtml(p?.title||'Product')+'</strong><br><span class="ca-muted">'+escapeHtml(q)+' '+escapeHtml(p?.unit||'unit')+'</span></span><button class="ca-btn alt" type="button" data-remove="'+id+'">Remove</button></div>'}).join(''):'<p class="ca-muted">Your selection is empty.</p>';
+    $('cart').querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{cart.delete(b.dataset.remove);renderCart()}));
+    $('submitBooking').disabled=!entries.length;
+  }
+  async function loadHistory(){
+    const {data:bookings,error}=await client.from('bookings').select('id,reference,status,delivery_area,preferred_delivery_date,created_at,booking_items(quantity,unit,products(title)),quotations(id,quote_reference,status,currency,subtotal,delivery_fee,total_amount,valid_until,issued_at,quotation_items(description,quantity,unit,unit_price,line_total))').order('created_at',{ascending:false});
+    if(error){$('bookingHistory').textContent='Your booking history could not be loaded right now.';return}
+    $('bookingHistory').innerHTML=bookings?.length?bookings.map(b=>'<article class="ca-booking"><div style="width:100%;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+escapeHtml(b.reference)+'</strong><span class="ca-pill">'+escapeHtml(b.status.replaceAll('_',' '))+'</span></div><span class="ca-muted">'+escapeHtml(b.delivery_area)+' · '+new Date(b.created_at).toLocaleDateString()+'</span><div class="ca-muted">'+(b.booking_items||[]).map(i=>escapeHtml(i.products?.title||'Product')+' × '+escapeHtml(i.quantity)+' '+escapeHtml(i.unit)).join(' · ')+'</div>'+(b.quotations||[]).filter(q=>['issued','accepted'].includes(q.status)).map(q=>'<div style="width:100%;background:#f5f7f2;border-radius:12px;padding:13px;margin-top:8px"><strong>'+escapeHtml(q.quote_reference)+'</strong> · '+money(q.total_amount)+'<div class="ca-muted">Valid until: '+(q.valid_until?new Date(q.valid_until).toLocaleString():'Not specified')+'</div><div class="ca-muted">'+(q.quotation_items||[]).map(i=>escapeHtml(i.description)+' × '+escapeHtml(i.quantity)+' '+escapeHtml(i.unit)+' — '+money(i.line_total)).join('<br>')+'</div><p class="ca-muted">For payment instructions, contact OBA after reviewing this quotation. Do not pay based on a screenshot or an unverified message.</p></div>').join('')+'</article>').join(''):'<p class="ca-muted">You have not submitted a booking yet.</p>';
+  }
+  async function refresh(){
+    const {data,error}=await client.auth.getUser();user=data?.user||null;
+    if(error||!user){showAccount(false);return}
+    showAccount(true);$('welcomeTitle').textContent='Welcome, '+(user.user_metadata?.full_name||user.email.split('@')[0]);$('accountEmail').textContent=user.email||'';
+    try{await ensureProfile();}catch(e){message($('bookingMessage'),'Your account is signed in, but your profile could not be saved. Please contact OBA support.',true)}
+    await Promise.all([loadProducts(),loadHistory()]);
+  }
+  $('signupForm').addEventListener('submit',async e=>{e.preventDefault();if(!client)return;const name=$('signupName').value.trim(),phone=$('signupPhone').value.trim(),email=$('signupEmail').value.trim(),password=$('signupPassword').value;if(password.length<8)return message($('authMessage'),'Use a password with at least 8 characters.',true);const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name,phone}}});if(error)return message($('authMessage'),error.message,true);if(data.session){user=data.user;try{await ensureProfile(name,phone)}catch(err){return message($('authMessage'),'Account created, but profile setup needs attention. Please sign in again.',true)}await refresh()}else message($('authMessage'),'Account created. Check your email to confirm your address, then sign in here.');});
+  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(!client)return;const {error}=await client.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)return message($('authMessage'),error.message,true);await refresh()});
+  $('resetPassword').addEventListener('click',async()=>{if(!client)return;const email=$('loginEmail').value.trim();if(!email)return message($('authMessage'),'Enter your email address in the sign-in section first.',true);const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});message($('authMessage'),error?error.message:'If the account exists, a password reset link has been sent.',!!error)});
+  $('signOut').addEventListener('click',async()=>{await client.auth.signOut();user=null;cart.clear();showAccount(false)});
+  $('bookingForm').addEventListener('submit',async e=>{e.preventDefault();const items=[...cart.entries()].map(([product_id,quantity])=>({product_id,quantity}));if(!items.length)return;const button=$('submitBooking');button.disabled=true;button.textContent='Submitting…';const date=$('deliveryDate').value||null;const {data,error}=await client.rpc('create_customer_booking',{p_delivery_area:$('deliveryArea').value.trim(),p_preferred_delivery_date:date,p_customer_note:$('customerNote').value.trim()||null,p_items:items});button.textContent='Submit booking request';button.disabled=false;if(error)return message($('bookingMessage'),'We could not submit this request: '+error.message,true);message($('bookingMessage'),'Your request has been received. Booking reference: '+data.reference+'. OBA will check availability and contact you. No payment is due now.');cart.clear();renderCart();$('bookingForm').reset();await loadHistory()});
+  if(!client){showAccount(false);message($('authMessage'),'The customer account service is not configured yet. Please contact OBA AgroTech.',true)}else{client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN')refresh();if(event==='SIGNED_OUT'){user=null;showAccount(false)}});refresh()}
+})();
+</script>
+</body>
+</html>
