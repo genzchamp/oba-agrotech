@@ -6,7 +6,7 @@ The admin console lives at `/admin/` and is intentionally not linked from the pu
 - Browser pages use only the Supabase publishable key in `admin/config.js`.
 - Customer access uses Supabase Auth and Row Level Security. Customers can read only their own profile, bookings, booking items and issued/accepted quotations.
 - The customer booking database function derives the customer ID from the signed-in JWT; it never accepts a customer ID from the browser.
-- The booking function validates currently published products, verified/visible suppliers, minimum quantities and item limits, then creates the booking and all booking items atomically.
+- The booking function runs as the signed-in caller under Row Level Security (not SECURITY DEFINER), derives the customer ID from the JWT, validates currently published products, verified/visible suppliers, minimum quantities, availability and item limits, then creates the booking and all booking items atomically.
 - The admin Edge Function `admin-api` requires a valid user JWT and checks the trusted `app_metadata.role === "admin"` claim.
 - Private supplier contacts and payment records are read/written only by the Edge Function using the server-side Supabase admin client.
 - Never place a Supabase secret/service-role key in GitHub, browser code, or `config.js`.
@@ -28,7 +28,7 @@ Do not use `user_metadata` for admin roles. Users can edit their own user metada
 
 ## Customer portal configuration
 Before publishing the customer portal:
-1. The booking RPC migration `20261219000000_customer_booking_rpc.sql` has been applied to the separate OBA AgroTech Supabase project and is recorded in migration history. It derives the customer ID from the JWT, validates approved product and supplier status, enforces minimum quantities and rejects products marked unavailable.
+1. The booking RPC migrations `20261219000000_customer_booking_rpc.sql` and `20261219000002_customer_booking_rpc_invoker.sql` have been applied to the separate OBA AgroTech Supabase project and are recorded in migration history. The RPC runs as the signed-in caller under RLS, derives the customer ID from the JWT, validates approved product and supplier status, enforces minimum quantities and rejects products marked unavailable. Anonymous execution is revoked.
 2. In Supabase Authentication > URL Configuration, add the exact customer portal URL to the Redirect URLs allowlist: `https://genzchamp.github.io/oba-agrotech/marketplace-account.html`. Keep the existing admin redirect URLs. This exact allowlist entry is required for both email confirmation and password recovery redirects.
 3. Confirm the project's email confirmation behaviour and test sign-up, confirmation, sign-in and password reset. The customer page now includes a password-update form for recovery links. Do not disable email confirmation just to make testing easier.
 4. Publish at least one product only after its supplier has been verified and its public listing is visible. The customer catalogue intentionally shows published products only.
@@ -51,5 +51,5 @@ The customer page can create an account, sign in, browse approved products, subm
 - No payment gateway is connected; payment records must not be treated as proof until an administrator verifies the actual bank/provider credit.
 - No automated supplier payout or customer notification is enabled. Quotations are copied and shared manually by OBA.
 - Customer quotation acceptance and payment submission, delivery management, refunds, audit event writing, automated email notifications and end-to-end tests remain future work.
-- The GitHub Actions validation workflow checks admin JavaScript syntax, customer portal JavaScript syntax and the admin Edge Function type-check. Validation passed for the latest database-migration revision; the password-recovery UI change is awaiting its own run.
+- The GitHub Actions validation workflow checks admin JavaScript syntax, customer portal JavaScript syntax and the admin Edge Function type-check. Validation passed for the latest database-migration revision; the password-recovery UI change and RLS-invoker hardening are awaiting their own run.
 - Do not accept live orders until the customer redirect allowlist is configured, customer and admin flows are tested, email settings, backups and deployment configuration are confirmed, and the owner explicitly approves launch.
