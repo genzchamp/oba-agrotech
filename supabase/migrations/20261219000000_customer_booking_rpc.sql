@@ -113,13 +113,19 @@ begin
     v_product_id := (v_item->>'product_id')::uuid;
     v_quantity := (v_item->>'quantity')::numeric;
 
-    select p.unit into v_unit
+    select p.unit, coalesce(pa.availability_status, 'unknown')
+      into v_unit, v_availability
     from public.products p
     join public.suppliers_public s on s.id = p.supplier_id
+    left join public.product_availability pa on pa.product_id = p.id
     where p.id = v_product_id
       and p.listing_status = 'published'
       and s.listing_visible = true
       and s.verification_status = 'verified';
+
+    if v_availability = 'unavailable' then
+      raise exception 'A selected product is currently marked unavailable. Refresh the catalogue or contact OBA.';
+    end if;
 
     insert into public.booking_items (booking_id, product_id, quantity, unit)
     values (v_booking_id, v_product_id, v_quantity, v_unit);
