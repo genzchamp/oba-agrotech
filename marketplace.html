@@ -21,7 +21,7 @@ body{background:var(--market-paper);color:var(--market-ink)}
 .market-nav{display:flex;align-items:center;gap:22px;font-size:12px;font-weight:700}
 .market-nav a{color:#435047}
 .market-nav a:hover{color:var(--market-green)}
-.market-nav .market-home{padding:11px 16px;border:1px solid var(--market-line);border-radius:999px}
+.market-nav .market-home{padding:11px 16px;border:1px solid var(--market-line);border-radius:999px}.market-nav .market-account{color:var(--market-green);font-weight:900}
 .market-hero{padding:76px 0 64px;display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center}
 .market-kicker{font-size:10px;letter-spacing:.17em;font-weight:800;color:var(--market-green);text-transform:uppercase;display:flex;align-items:center;gap:9px}
 .market-kicker:before{content:"";width:22px;height:1px;background:var(--market-green)}
@@ -75,7 +75,7 @@ body{background:var(--market-paper);color:var(--market-ink)}
 .market-footer-inner{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .market-footer a{font-weight:700;color:var(--market-green)}
 @media(max-width:800px){.market-hero{grid-template-columns:1fr;gap:30px;padding:54px 0 42px}.market-hero-visual{min-height:300px}.market-trust{margin-bottom:55px}.market-grid{grid-template-columns:1fr 1fr}.market-steps{grid-template-columns:1fr 1fr}.market-section-head{display:block}.market-section-head p{margin-top:12px}}
-@media(max-width:540px){.market-wrap{width:min(100% - 28px,1160px)}.market-top{padding:12px 0}.market-brand img{width:130px;height:44px}.market-nav{gap:10px}.market-nav a:not(.market-home){display:none}.market-nav .market-home{font-size:10px;padding:10px 13px}.market-hero h1{font-size:clamp(43px,13vw,65px)}.market-lead{font-size:13px}.market-hero-visual{min-height:255px;border-radius:20px}.market-trust{grid-template-columns:1fr}.market-trust div{padding:15px 17px}.market-grid{grid-template-columns:1fr}.market-card{min-height:220px}.market-card-body{padding:20px}.market-steps{gap:22px 14px}.market-how{padding:52px 0 58px}.market-footer-inner{align-items:flex-start;flex-direction:column}}
+@media(max-width:540px){.market-wrap{width:min(100% - 28px,1160px)}.market-top{padding:12px 0}.market-brand img{width:130px;height:44px}.market-nav{gap:10px}.market-nav a:not(.market-home):not(.market-account){display:none}.market-nav .market-home{font-size:10px;padding:10px 13px}.market-hero h1{font-size:clamp(43px,13vw,65px)}.market-lead{font-size:13px}.market-hero-visual{min-height:255px;border-radius:20px}.market-trust{grid-template-columns:1fr}.market-trust div{padding:15px 17px}.market-grid{grid-template-columns:1fr}.market-card{min-height:220px}.market-card-body{padding:20px}.market-steps{gap:22px 14px}.market-how{padding:52px 0 58px}.market-footer-inner{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -85,6 +85,7 @@ body{background:var(--market-paper);color:var(--market-ink)}
   <nav class="market-nav" aria-label="Marketplace navigation">
     <a href="#poultry">Poultry supply</a>
     <a href="#how-it-works">How it works</a>
+    <a class="market-account" href="marketplace-account.html">Customer account ↗</a>
     <a class="market-home" href="index.html">Main website ↗</a>
   </nav>
 </header>
