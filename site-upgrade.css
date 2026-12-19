@@ -80,3 +80,22 @@
   .hero-consult-card .hero-consult-price{gap:5px}
   .hero-consult-card .hero-consult-price strong{font-size:11px!important}
 }
+
+
+/* Platform gateway: make every major destination discoverable from the homepage. */
+.platform-hub{background:#f1eee5}
+.platform-hub-head{display:grid;grid-template-columns:1fr .72fr;gap:7vw;align-items:end;margin:22px 0 34px}
+.platform-hub-head h2{font-family:Manrope,sans-serif;font-size:clamp(34px,5vw,62px);line-height:.98;letter-spacing:-.055em}
+.platform-hub-head h2 em{font-style:normal;color:var(--green)}
+.platform-hub-head p{max-width:470px;color:var(--muted);font-size:13px;line-height:1.75}
+.platform-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.platform-hub-card{display:flex;flex-direction:column;align-items:flex-start;min-height:230px;padding:25px;border:1px solid var(--line);border-radius:20px;background:var(--paper);transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s var(--ease)}
+.platform-hub-card:hover{transform:translateY(-3px);border-color:rgba(18,61,40,.35);box-shadow:0 16px 35px rgba(7,18,13,.07)}
+.platform-hub-index{font-size:9px;font-weight:800;letter-spacing:.13em;color:var(--green)}
+.platform-hub-card h3{font-family:Manrope,sans-serif;font-size:22px;line-height:1.12;letter-spacing:-.04em;margin:28px 0 9px}
+.platform-hub-card p{font-size:11px;line-height:1.65;color:var(--muted);max-width:290px}
+.platform-hub-card b{margin-top:auto;padding-top:20px;color:var(--green);font-size:10px}
+.footer-bottom{align-items:flex-start;gap:18px}
+.footer-bottom>div{display:flex;flex-wrap:wrap;gap:12px 18px;max-width:760px}
+@media(max-width:900px){.platform-hub-head{grid-template-columns:1fr;gap:14px}.platform-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-bottom{flex-direction:column}}
+@media(max-width:560px){.platform-hub-grid{grid-template-columns:1fr}.platform-hub-card{min-height:190px;padding:22px}.platform-hub-card h3{margin-top:20px}.footer-bottom>div{gap:12px 15px}}
