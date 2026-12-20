@@ -18,6 +18,7 @@
 .ca-panel{background:white;border:1px solid var(--ca-line);border-radius:20px;padding:22px;margin:18px 0}.ca-panel h2{font-size:20px;letter-spacing:-.03em;margin:0 0 8px}.ca-muted{color:var(--ca-muted);font-size:12px;line-height:1.65}.ca-auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ca-field{display:grid;gap:7px;margin:13px 0}.ca-field label{font-size:11px;font-weight:800}.ca-field input,.ca-field textarea,.ca-field select{width:100%;padding:13px;border:1px solid #dce2da;border-radius:11px;background:#fff;color:var(--ca-ink);font:inherit;font-size:13px}.ca-field textarea{min-height:85px;resize:vertical}.ca-btn{border:0;border-radius:999px;background:var(--ca-forest);color:#fff;padding:13px 18px;font-size:12px;font-weight:800;cursor:pointer}.ca-btn.alt{background:#edf2e9;color:var(--ca-green)}.ca-btn:disabled{opacity:.55;cursor:not-allowed}.ca-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.ca-status{padding:12px 14px;border-radius:11px;background:#edf2e9;color:#244b32;font-size:12px;line-height:1.55;margin:12px 0}.ca-status.error{background:#fff0ed;color:#8a3023}.ca-products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}.ca-product{border:1px solid var(--ca-line);border-radius:15px;padding:15px;display:flex;flex-direction:column;gap:9px}.ca-product h3{font-size:16px;margin:0}.ca-product p{font-size:11px;line-height:1.6;color:var(--ca-muted);margin:0}.ca-product small{font-size:10px;color:#526458}.ca-product input{width:100%;padding:10px;border:1px solid #dce2da;border-radius:9px}.ca-product button{margin-top:auto}.ca-cart-row,.ca-booking{border-top:1px solid var(--ca-line);padding:14px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px}.ca-booking{align-items:flex-start;flex-direction:column}.ca-pill{display:inline-block;background:#edf2e9;color:#244b32;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800}.ca-hidden{display:none!important}.ca-foot{padding:28px 0 45px;color:var(--ca-muted);font-size:10px}
 @media(max-width:720px){.ca-auth-grid{grid-template-columns:1fr}.ca-products{grid-template-columns:1fr 1fr}.ca-panel{padding:17px}.ca-hero{padding-top:36px}}
 @media(max-width:440px){.ca-products{grid-template-columns:1fr}.ca-head img{width:120px}}
+[hidden]{display:none!important}.ca-auth-switch{display:flex;gap:10px;margin:0 0 18px}.ca-auth-switch .ca-btn{flex:1}.ca-auth-switch .ca-btn.active{background:var(--ca-forest);color:#fff}
 </style>
 </head>
 <body>
@@ -26,8 +27,9 @@
 <section class="ca-hero"><div class="ca-kicker">OBA customer account</div><h1>Your farm supply,<br>coordinated by OBA.</h1><p>Create an account or sign in to request poultry supply, receive OBA quotations and follow the progress of your bookings. Sending a booking request does not require payment.</p></section>
 <section id="authPanel" class="ca-panel">
 <h2>Welcome to OBA AgroTech</h2><p class="ca-muted">Use your email address to create an account or sign in.</p>
+<div class="ca-auth-switch" role="group" aria-label="Account access"><button type="button" id="showLogin" class="ca-btn">Sign in</button><button type="button" id="showSignup" class="ca-btn alt">Create account</button></div>
 <div class="ca-auth-grid">
-<form id="signupForm"><h3>Create account</h3><div class="ca-field"><label for="signupName">Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div><div class="ca-field"><label for="signupPhone">Phone number</label><input id="signupPhone" autocomplete="tel" maxlength="30" required></div><div class="ca-field"><label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" required></div><div class="ca-field"><label for="signupPassword">Password (at least 12 characters)</label><input id="signupPassword" type="password" minlength="12" autocomplete="new-password" required></div><button class="ca-btn" type="submit">Create account</button></form>
+<form id="signupForm" hidden><h3>Create account</h3><div class="ca-field"><label for="signupName">Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div><div class="ca-field"><label for="signupPhone">Phone number</label><input id="signupPhone" autocomplete="tel" maxlength="30" required></div><div class="ca-field"><label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" required></div><div class="ca-field"><label for="signupPassword">Password (at least 12 characters)</label><input id="signupPassword" type="password" minlength="12" autocomplete="new-password" required></div><button class="ca-btn" type="submit">Create account</button></form>
 <form id="loginForm"><h3>Sign in</h3><div class="ca-field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div><div class="ca-field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div><button class="ca-btn" type="submit">Sign in</button><div class="ca-actions"><button class="ca-btn alt" id="resetPassword" type="button">Send password reset link</button></div></form>
 </div><div id="authMessage" class="ca-status ca-hidden" role="status" aria-live="polite"></div>
 </section>
@@ -100,6 +102,25 @@
   $('signOut').addEventListener('click',async()=>{await client.auth.signOut();user=null;cart.clear();showAccount(false)});
   $('bookingForm').addEventListener('submit',async e=>{e.preventDefault();const items=[...cart.entries()].map(([product_id,quantity])=>({product_id,quantity}));if(!items.length)return;const button=$('submitBooking');button.disabled=true;button.textContent='Submitting…';const date=$('deliveryDate').value||null;const {data,error}=await client.rpc('create_customer_booking',{p_delivery_area:$('deliveryArea').value.trim(),p_preferred_delivery_date:date,p_customer_note:$('customerNote').value.trim()||null,p_items:items});button.textContent='Submit booking request';button.disabled=false;if(error)return message($('bookingMessage'),'We could not submit this request: '+error.message,true);message($('bookingMessage'),'Your request has been received. Booking reference: '+data.reference+'. OBA will check availability and contact you. No payment is due now.');cart.clear();renderCart();$('bookingForm').reset();await loadHistory()});
   if(!client){showAccount(false);message($('authMessage'),'The customer account service is not configured yet. Please contact OBA AgroTech.',true)}else{client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('authPanel').classList.add('ca-hidden');$('accountPanel').classList.add('ca-hidden');$('recoveryPanel').classList.remove('ca-hidden')}if(event==='SIGNED_IN')refresh();if(event==='SIGNED_OUT'){user=null;showAccount(false)}});refresh()}
+})();
+</script>
+<script>
+(function(){
+ const login=document.getElementById('loginForm');
+ const signup=document.getElementById('signupForm');
+ const showLogin=document.getElementById('showLogin');
+ const showSignup=document.getElementById('showSignup');
+ if(!login||!signup||!showLogin||!showSignup)return;
+ function setMode(mode){
+  const creating=mode==='signup';
+  login.hidden=creating; signup.hidden=!creating;
+  showLogin.classList.toggle('active',!creating);
+  showSignup.classList.toggle('active',creating);
+  (creating?document.getElementById('signupName'):document.getElementById('loginEmail'))?.focus();
+ }
+ showLogin.addEventListener('click',()=>setMode('login'));
+ showSignup.addEventListener('click',()=>setMode('signup'));
+ setMode('login');
 })();
 </script>
 </body>
