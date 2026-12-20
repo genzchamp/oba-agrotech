@@ -2007,3 +2007,14 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   }
 
 }
+
+/* OBA AgroTech — subtle living ecosystem motion */
+.hero-visual{isolation:isolate}
+.hero-image-wrap img{animation:oba-hero-breathe 18s ease-in-out infinite alternate;transform-origin:center}
+.hero-visual .floating-card{animation:oba-float 6s ease-in-out infinite}
+.hero-sector-chip{position:absolute;z-index:3;padding:10px 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(7,28,19,.84);backdrop-filter:blur(12px);color:#efffd0;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 12px 35px rgba(0,0,0,.18);animation:oba-float 7s ease-in-out infinite}
+.chip-crops{left:-4%;top:22%;animation-delay:-1.8s}.chip-livestock{right:-5%;top:55%;animation-delay:-3.2s}.chip-commerce{left:12%;bottom:5%;animation-delay:-4.4s}
+@keyframes oba-hero-breathe{from{transform:scale(1)}to{transform:scale(1.055)}}
+@keyframes oba-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(prefers-reduced-motion:reduce){.hero-image-wrap img,.hero-visual .floating-card,.hero-sector-chip{animation:none!important}}
+@media(max-width:600px){.hero-sector-chip{font-size:9px;padding:8px 11px}.chip-crops{left:0}.chip-livestock{right:0}}
